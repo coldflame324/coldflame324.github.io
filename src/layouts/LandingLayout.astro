@@ -1,0 +1,66 @@
+---
+import { siteConfig } from "@/config";
+import "@fontsource-variable/jetbrains-mono";
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const {
+	title = "观山杯 · 篝火边，冷饮摊",
+	description = "寒火作品 · 诗岸演唱 — 专辑《观山杯》互动聆听页",
+} = Astro.props;
+
+const ogImage = Astro.site
+	? new URL("/album/guanshanbei/cover.webp", Astro.site).href
+	: "/album/guanshanbei/cover.webp";
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:type" content="website" />
+		<meta property="og:image" content={ogImage} />
+		{siteConfig.favicon.map((fav) => (
+			<link
+				rel="icon"
+				href={fav.src}
+				sizes={fav.sizes}
+				type="image/png"
+			/>
+		))}
+	</head>
+	<body class="bg-[#0B1411] text-[#EDF1EA] overflow-x-hidden antialiased selection:bg-[#5FA383]/40 selection:text-[#EDF1EA]">
+		<slot />
+	</body>
+</html>
+
+<style is:global>
+	:root {
+		--font-serif-cn: "Noto Serif SC", "Songti SC", "STSong", "Source Han Serif SC", serif;
+		--font-mono-lcd: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+	}
+
+	html,
+	body {
+		margin: 0;
+		padding: 0;
+		min-height: 100%;
+		font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+	}
+
+	.font-serif-cn {
+		font-family: var(--font-serif-cn);
+	}
+
+	.font-mono-lcd {
+		font-family: var(--font-mono-lcd);
+	}
+</style>

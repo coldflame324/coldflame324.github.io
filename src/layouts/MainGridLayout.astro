@@ -2,6 +2,7 @@
 import BackToTop from "@components/control/BackToTop.astro";
 import Footer from "@components/Footer.astro";
 import Navbar from "@components/Navbar.astro";
+import AlbumMiniBar from "@components/album/AlbumMiniBar.svelte";
 import SideBar from "@components/widget/SideBar.astro";
 import type { MarkdownHeading } from "astro";
 import { Icon } from "astro-icon/components";
@@ -99,6 +100,7 @@ const mainPanelTop = siteConfig.banner.enable
         </div>
 
         <BackToTop></BackToTop>
+        <AlbumMiniBar client:only="svelte"></AlbumMiniBar>
     </div>
 </div>
 

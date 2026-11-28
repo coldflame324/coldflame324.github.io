@@ -45,6 +45,11 @@ export const siteConfig: SiteConfig = {
 
 export const navBarConfig: NavBarConfig = {
 	links: [
+		{
+			name: "观山杯",
+			url: "/",
+			noSwup: true,
+		},
 		LinkPreset.Home,
 		LinkPreset.Archive,
 		{

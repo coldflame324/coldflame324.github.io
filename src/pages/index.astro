@@ -1,0 +1,45 @@
+---
+import LandingStage from "@/components/landing/LandingStage.svelte";
+import LandingLayout from "@/layouts/LandingLayout.astro";
+---
+
+<LandingLayout>
+	<div class="landing-root relative min-h-screen w-full overflow-x-hidden">
+		<!-- Server-rendered backdrop matching the album cover ink-black to mist-white gradient -->
+		<div class="landing-backdrop pointer-events-none fixed inset-0 -z-10" aria-hidden="true"></div>
+
+		<!-- Intro veil: fades out as soon as LandingStage mounts -->
+		<div
+			id="intro-veil"
+			class="fixed inset-0 z-50 bg-[#070C0A] transition-opacity duration-700 pointer-events-none"
+		></div>
+
+		<noscript>
+			<div class="relative z-40 max-w-xl mx-auto px-6 py-16 text-center space-y-4">
+				<h1 class="font-serif-cn text-4xl tracking-[0.25em] text-[#EDF1EA]">观山杯</h1>
+				<p class="text-sm text-[#A8D5BF]">寒火 作品 · 诗岸 演唱</p>
+				<p class="text-xs text-[#EDF1EA]/70">请启用 JavaScript 以体验 3D CD 机与互动动效。</p>
+				<a
+					href="/blog/"
+					class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#5FA383] text-[#070C0A] font-semibold"
+				>
+					进入博客 →
+				</a>
+			</div>
+		</noscript>
+
+		<LandingStage client:only="svelte" />
+	</div>
+</LandingLayout>
+
+<style>
+	.landing-backdrop {
+		background: linear-gradient(
+			to bottom,
+			#070c0a 0%,
+			#0f1a16 40%,
+			#1e2b26 72%,
+			#edf1ea 100%
+		);
+	}
+</style>
