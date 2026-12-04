@@ -1,5 +1,4 @@
 import type * as THREE_NS from "three";
-import type { OrbitControls as OrbitControlsType } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Track } from "@/data/album";
 import { formatDuration } from "@/scripts/album-player";
 
@@ -11,7 +10,7 @@ export const PALETTE = {
 	OAK_LIGHT: "#DCC4A4",
 	OAK_GRAIN: "#C5A27B",
 	BODY_FOG: "#F3F4EF",
-	BODY_SHADOW: "#CFD6D1",
+	SILVER_METAL: "#DCE3DF",
 	TRAY_DARK: "#24332D",
 	WOOD_BASE: "#C08552",
 	WOOD_DARK: "#9A5E36",
@@ -23,6 +22,7 @@ export const PALETTE = {
 	LCD_TEXT: "#9FF2C8",
 	PAPER: "#FAF7F0",
 	LEAF: "#6FA185",
+	LEAF_DARK: "#55876A",
 	POT_CREAM: "#F4F1EA",
 	NOTEBOOK_COVER: "#546B5E",
 } as const;
@@ -43,10 +43,23 @@ export type HitTarget =
 	| "knob"
 	| "lid"
 	| "disc"
+	| "prop-cd"
 	| "prop-frame"
 	| "prop-notebook"
 	| "prop-monitor"
 	| "prop-cup";
+
+export interface HoverInfo {
+	target: HitTarget;
+	label: string;
+	x: number;
+	y: number;
+}
+
+export interface HitUv {
+	x: number;
+	y: number;
+}
 
 export interface SceneState {
 	playing: boolean;
@@ -65,9 +78,10 @@ export interface SceneState {
 }
 
 export interface SceneCallbacks {
-	onHit: (target: HitTarget) => void;
+	onHit: (target: HitTarget, uv?: HitUv) => void;
 	onVolumeDrag: (delta: number) => void;
 	onPresetChange?: (preset: CameraPreset) => void;
+	onHoverChange?: (info: HoverInfo | null) => void;
 	onNotebookPageChange?: (page: number, total: number) => void;
 	getState: () => SceneState;
 }
@@ -154,13 +168,12 @@ export async function createDeskScene(
 	urls: { discUrl: string; coverUrl: string },
 	callbacks: SceneCallbacks,
 ): Promise<DeskSceneHandle> {
-	const [THREE, { OrbitControls }, { RoundedBoxGeometry }] = await Promise.all(
-		[
+	const [THREE, { RoundedBoxGeometry }, { RoomEnvironment }] =
+		await Promise.all([
 			import("three"),
-			import("three/examples/jsm/controls/OrbitControls.js"),
 			import("three/examples/jsm/geometries/RoundedBoxGeometry.js"),
-		],
-	);
+			import("three/examples/jsm/environments/RoomEnvironment.js"),
+		]);
 
 	const disposables: { dispose: () => void }[] = [];
 	const trackRes = <T extends { dispose: () => void }>(item: T): T => {
@@ -192,7 +205,7 @@ export async function createDeskScene(
 	renderer.domElement.style.display = "block";
 	renderer.domElement.style.width = "100%";
 	renderer.domElement.style.height = "100%";
-	renderer.domElement.style.touchAction = "none";
+	renderer.domElement.style.touchAction = "pan-y";
 	container.appendChild(renderer.domElement);
 
 	const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -200,15 +213,24 @@ export async function createDeskScene(
 	const scene = new THREE.Scene();
 	scene.fog = new THREE.FogExp2(0xedf3f0, 0.008);
 
-	// Camera presets: strict non-overlapping 5-object layout
+	// Procedural studio environment map for crisp glass, wood & metallic sheen
+	const pmremGenerator = new THREE.PMREMGenerator(renderer);
+	const roomEnv = new RoomEnvironment();
+	const envRT = trackRes(pmremGenerator.fromScene(roomEnv, 0.04));
+	roomEnv.dispose();
+	pmremGenerator.dispose();
+	scene.environment = envRT.texture;
+	scene.environmentIntensity = 0.55;
+
+	// Camera presets (ergonomic 5-object layout, cup at right desk edge)
 	const PRESETS_DESKTOP: Record<
 		CameraPreset,
 		{ pos: [number, number, number]; target: [number, number, number] }
 	> = {
-		overview: { pos: [0.0, 4.4, 11.4], target: [0.0, 1.15, -0.35] },
-		cd: { pos: [-2.35, 2.35, 4.75], target: [-3.4, 0.35, 1.45] },
-		frame: { pos: [-3.15, 1.45, 2.55], target: [-4.6, 1.05, -1.6] },
-		notebook: { pos: [2.75, 4.1, 3.85], target: [3.2, 0.08, 1.25] },
+		overview: { pos: [0.0, 4.2, 11.4], target: [0.0, 1.1, -0.35] },
+		cd: { pos: [-2.3, 2.3, 4.65], target: [-3.35, 0.35, 1.35] },
+		frame: { pos: [-3.05, 1.45, 2.45], target: [-4.5, 1.05, -1.65] },
+		notebook: { pos: [0.8, 4.05, 3.85], target: [1.05, 0.08, 1.25] },
 		monitor: { pos: [0.0, 2.25, 3.35], target: [0.0, 2.25, -2.2] },
 	};
 
@@ -216,10 +238,10 @@ export async function createDeskScene(
 		CameraPreset,
 		{ pos: [number, number, number]; target: [number, number, number] }
 	> = {
-		overview: { pos: [0.0, 6.4, 17.4], target: [-0.15, 1.05, -0.2] },
-		cd: { pos: [-2.15, 2.75, 5.5], target: [-3.4, 0.35, 1.45] },
-		frame: { pos: [-2.65, 1.6, 3.45], target: [-4.6, 1.05, -1.6] },
-		notebook: { pos: [2.65, 4.65, 4.45], target: [3.2, 0.08, 1.25] },
+		overview: { pos: [0.0, 6.4, 17.6], target: [-0.1, 1.05, -0.2] },
+		cd: { pos: [-2.1, 2.7, 5.4], target: [-3.35, 0.35, 1.35] },
+		frame: { pos: [-2.55, 1.6, 3.45], target: [-4.5, 1.05, -1.65] },
+		notebook: { pos: [0.85, 4.65, 4.45], target: [1.05, 0.08, 1.25] },
 		monitor: { pos: [0.0, 2.35, 4.95], target: [0.0, 2.25, -2.2] },
 	};
 
@@ -233,7 +255,7 @@ export async function createDeskScene(
 		if (aspect >= 0.9) return 34;
 		if (preset === "overview") {
 			const needed =
-				(2 * Math.atan(0.35 / Math.max(aspect, 0.36)) * 180) / Math.PI;
+				(2 * Math.atan(0.36 / Math.max(aspect, 0.36)) * 180) / Math.PI;
 			return Math.min(68, Math.max(50, Math.round(needed)));
 		}
 		return 48;
@@ -245,43 +267,36 @@ export async function createDeskScene(
 		0.1,
 		70,
 	);
-	const initialPose = getPresetPose("overview");
-	camera.position.set(...initialPose.pos);
 
-	const controls: OrbitControlsType = new OrbitControls(
-		camera,
-		renderer.domElement,
-	);
-	controls.target.set(...initialPose.target);
-	controls.enableZoom = false;
-	controls.enablePan = false;
-	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
-	controls.minPolarAngle = 0.42;
-	controls.maxPolarAngle = 1.4;
-	controls.minAzimuthAngle = -0.65;
-	controls.maxAzimuthAngle = 0.65;
-	controls.update();
+	// Cinematic intro push-in from further back
+	const overviewPose = getPresetPose("overview");
+	const introStartPos = reducedMotion
+		? new THREE.Vector3(...overviewPose.pos)
+		: new THREE.Vector3(
+				overviewPose.pos[0],
+				overviewPose.pos[1] + 1.3,
+				overviewPose.pos[2] + 2.8,
+			);
+	camera.position.copy(introStartPos);
+	const currentLookAt = new THREE.Vector3(...overviewPose.target);
+	camera.lookAt(currentLookAt);
 
+	let introActive = !reducedMotion;
+	let introElapsed = 0;
+	const introDuration = 1.6;
 	let transitionActive = false;
-	const targetCamPos = new THREE.Vector3(...initialPose.pos);
-	const targetCamLook = new THREE.Vector3(...initialPose.target);
+	const targetCamPos = new THREE.Vector3(...overviewPose.pos);
+	const targetCamLook = new THREE.Vector3(...overviewPose.target);
 
-	let lastControlInteraction = performance.now();
-	let isUserOrbiting = false;
-	controls.addEventListener("start", () => {
-		isUserOrbiting = true;
-		transitionActive = false;
-		lastControlInteraction = performance.now();
-	});
-	controls.addEventListener("end", () => {
-		isUserOrbiting = false;
-		lastControlInteraction = performance.now();
-	});
+	// Subtle pointer parallax
+	let pointerNormX = 0;
+	let pointerNormY = 0;
+	let smoothParallaxX = 0;
+	let smoothParallaxY = 0;
 
-	// Soft key directional light + clean sky hemisphere fill
-	const keyLight = new THREE.DirectionalLight(0xfffdf8, 1.85);
-	keyLight.position.set(-5, 9, 6);
+	// Window key light + sky hemisphere + soft window rim fill
+	const keyLight = new THREE.DirectionalLight(0xfff8ec, 1.95);
+	keyLight.position.set(-5.2, 8.6, 5.2);
 	keyLight.castShadow = true;
 	keyLight.shadow.mapSize.set(2048, 2048);
 	keyLight.shadow.camera.left = -9;
@@ -290,14 +305,18 @@ export async function createDeskScene(
 	keyLight.shadow.camera.bottom = -7;
 	keyLight.shadow.camera.near = 1;
 	keyLight.shadow.camera.far = 26;
+	keyLight.shadow.radius = 3.5;
 	keyLight.shadow.bias = -0.0005;
 	keyLight.shadow.normalBias = 0.02;
 	scene.add(keyLight);
 
-	const hemiLight = new THREE.HemisphereLight(0xffffff, 0xdce3df, 1.05);
+	const hemiLight = new THREE.HemisphereLight(0xf8fcff, 0xe6ded2, 0.95);
 	scene.add(hemiLight);
 
-	// Clean matte PBR material helper (Henry Heffernan inspired minimalism)
+	const rimLight = new THREE.DirectionalLight(0xe8f4ff, 0.55);
+	rimLight.position.set(0, 4.6, -5.2);
+	scene.add(rimLight);
+
 	const makeStdMat = (
 		color: string,
 		opts: {
@@ -332,7 +351,43 @@ export async function createDeskScene(
 		interactiveMeshes.push(obj);
 	};
 
-	// Subtle walnut wood texture for CD player side bar
+	// Shared soft elliptical Contact AO helper
+	const aoCanvas = document.createElement("canvas");
+	aoCanvas.width = 256;
+	aoCanvas.height = 256;
+	const aoCtx = aoCanvas.getContext("2d");
+	if (aoCtx) {
+		const grad = aoCtx.createRadialGradient(128, 128, 24, 128, 128, 124);
+		grad.addColorStop(0, "rgba(32, 42, 37, 0.85)");
+		grad.addColorStop(0.55, "rgba(32, 42, 37, 0.35)");
+		grad.addColorStop(1, "rgba(32, 42, 37, 0)");
+		aoCtx.fillStyle = grad;
+		aoCtx.fillRect(0, 0, 256, 256);
+	}
+	const aoTex = trackRes(new THREE.CanvasTexture(aoCanvas));
+
+	const createContactAo = (
+		w: number,
+		d: number,
+		opacity = 0.24,
+	): THREE_NS.Mesh => {
+		const m = new THREE.Mesh(
+			trackRes(new THREE.PlaneGeometry(w, d)),
+			trackRes(
+				new THREE.MeshBasicMaterial({
+					map: aoTex,
+					transparent: true,
+					opacity,
+					depthWrite: false,
+				}),
+			),
+		);
+		m.rotation.x = -Math.PI / 2;
+		m.raycast = () => {};
+		return m;
+	};
+
+	// Walnut wood texture for CD player control bar
 	const woodCanvas = document.createElement("canvas");
 	woodCanvas.width = 512;
 	woodCanvas.height = 512;
@@ -368,7 +423,7 @@ export async function createDeskScene(
 	woodTex.colorSpace = THREE.SRGBColorSpace;
 	woodTex.anisotropy = 4;
 
-	// Light oak grain texture for picture frame & coaster
+	// Light oak grain texture for picture frame & cup coaster
 	const oakCanvas = document.createElement("canvas");
 	oakCanvas.width = 256;
 	oakCanvas.height = 256;
@@ -400,7 +455,7 @@ export async function createDeskScene(
 	const texLoader = new THREE.TextureLoader();
 
 	// ============================================================
-	// MINIMALIST WHITE WALL, LARGE WINDOW, SILL & DESK (y = 0)
+	// WHITE BEDROOM WALL, CLEAN WINDOWSILL, WINDOW & SKY
 	// ============================================================
 	const wallMat = makeStdMat(PALETTE.WALL_WHITE, { roughness: 0.92 });
 	const wallPanels: { size: [number, number, number]; pos: [number, number, number] }[] = [
@@ -419,7 +474,6 @@ export async function createDeskScene(
 		scene.add(m);
 	}
 
-	// Clean white windowsill (y = 1.1 top, z = -4.15)
 	const sillMesh = setShadowFlags(
 		new THREE.Mesh(
 			trackRes(new THREE.BoxGeometry(13.4, 0.18, 0.9)),
@@ -429,7 +483,6 @@ export async function createDeskScene(
 	sillMesh.position.set(0, 1.01, -4.15);
 	scene.add(sillMesh);
 
-	// Minimalist white window frame + 1 slim central mullion
 	const winMat = makeStdMat(PALETTE.WINDOW_WHITE, { roughness: 0.8 });
 	const winBars: { size: [number, number, number]; pos: [number, number, number] }[] = [
 		{ size: [13.0, 0.16, 0.16], pos: [0, 1.18, -4.45] },
@@ -446,7 +499,6 @@ export async function createDeskScene(
 		scene.add(bar);
 	}
 
-	// Smooth sky gradient outside window (no cartoon clouds or trees)
 	const skyCanvas = document.createElement("canvas");
 	skyCanvas.width = 512;
 	skyCanvas.height = 512;
@@ -474,39 +526,67 @@ export async function createDeskScene(
 	skyPlane.raycast = () => {};
 	scene.add(skyPlane);
 
-	// Single minimalist potted sage plant on left windowsill (y = 1.1)
+	// Refined windowsill ceramic pot (LatheGeometry) + 7 curved broad leaves
 	const sillPlant = new THREE.Group();
-	sillPlant.position.set(-4.8, 1.1, -4.1);
+	sillPlant.position.set(-4.9, 1.1, -4.1);
+	const potPoints = [
+		new THREE.Vector2(0.0, 0.0),
+		new THREE.Vector2(0.24, 0.0),
+		new THREE.Vector2(0.32, 0.18),
+		new THREE.Vector2(0.34, 0.38),
+		new THREE.Vector2(0.3, 0.45),
+		new THREE.Vector2(0.26, 0.45),
+	];
 	const potMesh = setShadowFlags(
 		new THREE.Mesh(
-			trackRes(new THREE.CylinderGeometry(0.32, 0.24, 0.44, 24)),
-			makeStdMat(PALETTE.POT_CREAM, { roughness: 0.88 }),
+			trackRes(new THREE.LatheGeometry(potPoints, 24)),
+			makeStdMat(PALETTE.POT_CREAM, { roughness: 0.85 }),
 		),
 	);
-	potMesh.position.y = 0.22;
 	sillPlant.add(potMesh);
 
-	const leafMat = makeStdMat(PALETTE.LEAF, { roughness: 0.82 });
-	const leafSpecs = [
-		{ x: 0, y: 0.62, z: 0, rz: 0.12, rx: 0.08, s: 1.0 },
-		{ x: -0.15, y: 0.56, z: 0.08, rz: 0.42, rx: 0.22, s: 0.85 },
-		{ x: 0.15, y: 0.55, z: -0.06, rz: -0.38, rx: -0.18, s: 0.88 },
+	const soilDisc = new THREE.Mesh(
+		trackRes(new THREE.CircleGeometry(0.27, 20)),
+		makeStdMat("#4B3F35", { roughness: 0.95 }),
+	);
+	soilDisc.rotation.x = -Math.PI / 2;
+	soilDisc.position.y = 0.41;
+	sillPlant.add(soilDisc);
+
+	const leafGeo = trackRes(new THREE.SphereGeometry(0.2, 12, 10));
+	leafGeo.scale(0.65, 1.45, 0.14);
+	const leafMatMain = makeStdMat(PALETTE.LEAF, { roughness: 0.78 });
+	const leafMatDark = makeStdMat(PALETTE.LEAF_DARK, { roughness: 0.8 });
+	const broadLeaves: {
+		x: number;
+		y: number;
+		z: number;
+		rx: number;
+		ry: number;
+		rz: number;
+		s: number;
+		dark: boolean;
+	}[] = [
+		{ x: 0.0, y: 0.66, z: 0.0, rx: 0.18, ry: 0.2, rz: 0.05, s: 1.05, dark: false },
+		{ x: -0.14, y: 0.58, z: 0.1, rx: 0.48, ry: -0.5, rz: 0.48, s: 0.95, dark: true },
+		{ x: 0.15, y: 0.6, z: 0.08, rx: 0.44, ry: 0.6, rz: -0.46, s: 0.92, dark: false },
+		{ x: -0.12, y: 0.62, z: -0.1, rx: -0.42, ry: 0.4, rz: 0.42, s: 0.88, dark: false },
+		{ x: 0.13, y: 0.57, z: -0.11, rx: -0.46, ry: -0.5, rz: -0.4, s: 0.85, dark: true },
+		{ x: 0.02, y: 0.54, z: 0.16, rx: 0.65, ry: 0.0, rz: -0.1, s: 0.82, dark: true },
+		{ x: -0.04, y: 0.72, z: -0.04, rx: -0.22, ry: 0.8, rz: 0.18, s: 0.84, dark: false },
 	];
-	for (const lf of leafSpecs) {
-		const leaf = setShadowFlags(
-			new THREE.Mesh(
-				trackRes(new THREE.ConeGeometry(0.14, 0.42, 8)),
-				leafMat,
-			),
+	for (const lf of broadLeaves) {
+		const m = setShadowFlags(
+			new THREE.Mesh(leafGeo, lf.dark ? leafMatDark : leafMatMain),
 		);
-		leaf.position.set(lf.x, lf.y, lf.z);
-		leaf.rotation.set(lf.rx, 0, lf.rz);
-		leaf.scale.set(lf.s, lf.s, lf.s * 0.45);
-		sillPlant.add(leaf);
+		m.position.set(lf.x, lf.y, lf.z);
+		m.rotation.set(lf.rx, lf.ry, lf.rz);
+		m.scale.setScalar(lf.s);
+		sillPlant.add(m);
 	}
 	scene.add(sillPlant);
 
-	// Spacious clean white bedroom desk (20 x 0.3 x 9) with top at y = 0
+	// Spacious white desk (20 x 0.3 x 9) + thin pale-oak front trim
 	const deskMesh = new THREE.Mesh(
 		trackRes(new THREE.BoxGeometry(20.0, 0.3, 9.0)),
 		makeStdMat(PALETTE.DESK_WHITE, { roughness: 0.88 }),
@@ -523,6 +603,39 @@ export async function createDeskScene(
 	deskTrim.receiveShadow = true;
 	scene.add(deskTrim);
 
+	// Soft window-pane sunlight patch on desk surface (y = 0.003)
+	const sunCanvas = document.createElement("canvas");
+	sunCanvas.width = 512;
+	sunCanvas.height = 512;
+	const sunCtx = sunCanvas.getContext("2d");
+	if (sunCtx) {
+		sunCtx.clearRect(0, 0, 512, 512);
+		sunCtx.filter = "blur(26px)";
+		sunCtx.fillStyle = "#FFFDF5";
+		sunCtx.fillRect(58, 70, 175, 360);
+		sunCtx.fillRect(278, 70, 175, 360);
+	}
+	const sunTex = trackRes(new THREE.CanvasTexture(sunCanvas));
+	sunTex.colorSpace = THREE.SRGBColorSpace;
+	const sunPatch = new THREE.Mesh(
+		trackRes(new THREE.PlaneGeometry(11.5, 6.2)),
+		trackRes(
+			new THREE.MeshBasicMaterial({
+				map: sunTex,
+				transparent: true,
+				opacity: 0.18,
+				blending: THREE.AdditiveBlending,
+				depthWrite: false,
+				toneMapped: false,
+			}),
+		),
+	);
+	sunPatch.rotation.x = -Math.PI / 2;
+	sunPatch.rotation.z = -0.22;
+	sunPatch.position.set(0.5, 0.003, 0.4);
+	sunPatch.raycast = () => {};
+	scene.add(sunPatch);
+
 	// ============================================================
 	// PROP 1: 24" MINIMALIST WHITE MONITOR (x = 0, z = -2.2)
 	// ============================================================
@@ -530,10 +643,14 @@ export async function createDeskScene(
 	monitorGroup.position.set(0.0, 0, -2.2);
 	scene.add(monitorGroup);
 
+	const monAo = createContactAo(2.2, 1.5, 0.24);
+	monAo.position.set(0, 0.002, 0);
+	monitorGroup.add(monAo);
+
 	const monBase = setShadowFlags(
 		new THREE.Mesh(
 			trackRes(new THREE.BoxGeometry(1.6, 0.05, 1.05)),
-			makeStdMat(PALETTE.BODY_FOG, { roughness: 0.78 }),
+			makeStdMat(PALETTE.BODY_FOG, { roughness: 0.76 }),
 		),
 	);
 	monBase.position.set(0, 0.025, 0);
@@ -543,7 +660,7 @@ export async function createDeskScene(
 	const monNeck = setShadowFlags(
 		new THREE.Mesh(
 			trackRes(new THREE.BoxGeometry(0.24, 1.1, 0.14)),
-			makeStdMat(PALETTE.BODY_FOG, { roughness: 0.78 }),
+			makeStdMat(PALETTE.BODY_FOG, { roughness: 0.76 }),
 		),
 	);
 	monNeck.position.set(0, 0.6, -0.18);
@@ -553,7 +670,7 @@ export async function createDeskScene(
 	const monCasing = setShadowFlags(
 		new THREE.Mesh(
 			trackRes(new RoundedBoxGeometry(4.8, 2.85, 0.14, 3, 0.05)),
-			makeStdMat(PALETTE.WINDOW_WHITE, { roughness: 0.76 }),
+			makeStdMat(PALETTE.WINDOW_WHITE, { roughness: 0.74 }),
 		),
 	);
 	monCasing.position.set(0, 2.28, 0);
@@ -585,12 +702,16 @@ export async function createDeskScene(
 	monitorGroup.add(monScreen);
 
 	// ============================================================
-	// PROP 2: LIGHT-OAK COVER FRAME (x = -4.6, z = -1.6)
+	// PROP 2: LIGHT-OAK COVER FRAME (x = -4.5, z = -1.65)
 	// ============================================================
 	const frameRoot = new THREE.Group();
-	frameRoot.position.set(-4.6, 0, -1.6);
-	frameRoot.rotation.y = 0.25;
+	frameRoot.position.set(-4.5, 0, -1.65);
+	frameRoot.rotation.y = 0.24;
 	scene.add(frameRoot);
+
+	const frameAo = createContactAo(2.5, 1.1, 0.22);
+	frameAo.position.set(0, 0.002, -0.12);
+	frameRoot.add(frameAo);
 
 	const frameTilt = new THREE.Group();
 	frameTilt.position.set(0, 1.04, 0);
@@ -600,7 +721,7 @@ export async function createDeskScene(
 	const frameOuter = setShadowFlags(
 		new THREE.Mesh(
 			trackRes(new RoundedBoxGeometry(2.1, 2.1, 0.12, 3, 0.04)),
-			makeStdMat(PALETTE.OAK_LIGHT, { map: oakTex, roughness: 0.82 }),
+			makeStdMat(PALETTE.OAK_LIGHT, { map: oakTex, roughness: 0.8 }),
 		),
 	);
 	registerHit(frameOuter, "prop-frame");
@@ -670,7 +791,6 @@ export async function createDeskScene(
 	registerHit(plaqueMesh, "prop-frame");
 	frameTilt.add(plaqueMesh);
 
-	// Kickstand leg cleanly reaching y = 0 without piercing desk
 	const fLeg = setShadowFlags(
 		new THREE.Mesh(
 			trackRes(new THREE.BoxGeometry(0.2, 1.14, 0.08)),
@@ -683,13 +803,17 @@ export async function createDeskScene(
 	frameRoot.add(fLeg);
 
 	// ============================================================
-	// PROP 3: WOODEN CD PLAYER (x = -3.4, z = 1.45, clean PBR)
+	// PROP 3: WOODEN CD PLAYER (x = -3.35, z = 1.35)
 	// ============================================================
 	const playerGroup = new THREE.Group();
-	const playerBaseY = 0.295; // feet bottom at 0.295 - 0.295 = 0.0
-	playerGroup.position.set(-3.4, playerBaseY, 1.45);
+	const playerBaseY = 0.295;
+	playerGroup.position.set(-3.35, playerBaseY, 1.35);
 	playerGroup.rotation.y = 0.12;
 	scene.add(playerGroup);
+
+	const cdAo = createContactAo(2.95, 2.35, 0.24);
+	cdAo.position.set(0, -playerBaseY + 0.002, 0);
+	playerGroup.add(cdAo);
 
 	const bodyOffsetX = -0.25;
 	const woodOffsetX = 1.025;
@@ -699,13 +823,14 @@ export async function createDeskScene(
 	const bodyMesh = setShadowFlags(
 		new THREE.Mesh(
 			trackRes(new RoundedBoxGeometry(2.05, 0.48, 1.95, 4, 0.1)),
-			makeStdMat(PALETTE.BODY_FOG, { roughness: 0.8 }),
+			makeStdMat(PALETTE.BODY_FOG, { roughness: 0.78 }),
 		),
 	);
 	bodyMesh.position.set(bodyOffsetX, 0, 0);
+	registerHit(bodyMesh, "prop-cd");
 	playerGroup.add(bodyMesh);
 
-	// 4 feet resting cleanly at y = 0
+	// 4 feet resting at y = 0
 	const footGeo = trackRes(new THREE.CylinderGeometry(0.1, 0.11, 0.06, 16));
 	const footMat = makeStdMat(PALETTE.TRAY_DARK, { roughness: 0.85 });
 	const footCoords: [number, number][] = [
@@ -736,7 +861,7 @@ export async function createDeskScene(
 
 	const discBase = new THREE.Mesh(
 		trackRes(new THREE.CylinderGeometry(0.64, 0.64, 0.016, 48)),
-		makeStdMat(PALETTE.BODY_FOG, { roughness: 0.65 }),
+		makeStdMat(PALETTE.BODY_FOG, { roughness: 0.6 }),
 	);
 	registerHit(discBase, "disc");
 	discGroup.add(discBase);
@@ -802,12 +927,20 @@ export async function createDeskScene(
 	holoRing.raycast = () => {};
 	discGroup.add(holoRing);
 
-	// Emerald hub
-	const hubMesh = new THREE.Mesh(
-		trackRes(new THREE.CylinderGeometry(0.1, 0.11, 0.045, 24)),
-		makeStdMat(PALETTE.EMERALD, { roughness: 0.6 }),
+	// Brushed silver metal ring + emerald spindle hub
+	const silverRing = new THREE.Mesh(
+		trackRes(new THREE.CylinderGeometry(0.125, 0.125, 0.028, 28)),
+		makeStdMat(PALETTE.SILVER_METAL, { roughness: 0.24, metalness: 0.78 }),
 	);
-	hubMesh.position.y = 0.016;
+	silverRing.position.y = 0.014;
+	registerHit(silverRing, "disc");
+	discGroup.add(silverRing);
+
+	const hubMesh = new THREE.Mesh(
+		trackRes(new THREE.CylinderGeometry(0.098, 0.106, 0.045, 24)),
+		makeStdMat(PALETTE.EMERALD, { roughness: 0.55 }),
+	);
+	hubMesh.position.y = 0.017;
 	registerHit(hubMesh, "disc");
 	discGroup.add(hubMesh);
 
@@ -815,17 +948,18 @@ export async function createDeskScene(
 		trackRes(new THREE.CylinderGeometry(0.035, 0.035, 0.055, 16)),
 		makeStdMat(PALETTE.TRAY_DARK, { roughness: 0.8 }),
 	);
-	spindleMesh.position.y = 0.018;
+	spindleMesh.position.y = 0.019;
 	discGroup.add(spindleMesh);
 
 	// Walnut wood bar
 	const woodMesh = setShadowFlags(
 		new THREE.Mesh(
 			trackRes(new RoundedBoxGeometry(0.5, 0.56, 1.95, 4, 0.08)),
-			makeStdMat(PALETTE.WOOD_BASE, { map: woodTex, roughness: 0.78 }),
+			makeStdMat(PALETTE.WOOD_BASE, { map: woodTex, roughness: 0.75 }),
 		),
 	);
 	woodMesh.position.set(woodOffsetX, 0.04, 0);
+	registerHit(woodMesh, "prop-cd");
 	playerGroup.add(woodMesh);
 
 	// 5 Buttons on wood bar
@@ -907,7 +1041,7 @@ export async function createDeskScene(
 		const capMesh = setShadowFlags(
 			new THREE.Mesh(
 				trackRes(new THREE.CylinderGeometry(spec.r, spec.r * 1.04, 0.07, 24)),
-				makeStdMat(spec.color, { roughness: 0.75 }),
+				makeStdMat(spec.color, { roughness: 0.72 }),
 			),
 		);
 		registerHit(capMesh, spec.name);
@@ -942,7 +1076,7 @@ export async function createDeskScene(
 	const knobMesh = setShadowFlags(
 		new THREE.Mesh(
 			trackRes(new THREE.CylinderGeometry(0.145, 0.145, 0.11, 24)),
-			makeStdMat(PALETTE.CREAM_BTN, { roughness: 0.78 }),
+			makeStdMat(PALETTE.CREAM_BTN, { roughness: 0.75 }),
 		),
 	);
 	knobMesh.rotation.x = Math.PI / 2;
@@ -958,13 +1092,20 @@ export async function createDeskScene(
 	knobGroup.add(notchMesh);
 	playerGroup.add(knobGroup);
 
-	// Front LCD
+	// Front LCD with recessed trim
 	const lcdCanvas = document.createElement("canvas");
 	lcdCanvas.width = 512;
 	lcdCanvas.height = 128;
 	const lctx = lcdCanvas.getContext("2d");
 	const lcdTex = trackRes(new THREE.CanvasTexture(lcdCanvas));
 	lcdTex.colorSpace = THREE.SRGBColorSpace;
+
+	const lcdTrim = new THREE.Mesh(
+		trackRes(new RoundedBoxGeometry(1.12, 0.33, 0.025, 2, 0.03)),
+		makeStdMat("#DFE4DF", { roughness: 0.82 }),
+	);
+	lcdTrim.position.set(-0.56, 0.02, 0.962);
+	playerGroup.add(lcdTrim);
 
 	const lcdBezel = new THREE.Mesh(
 		trackRes(new RoundedBoxGeometry(1.06, 0.28, 0.04, 3, 0.03)),
@@ -1012,7 +1153,7 @@ export async function createDeskScene(
 	grilleMesh.position.set(0.36, 0.02, 0.977);
 	playerGroup.add(grilleMesh);
 
-	// Clean, flush, wireframe-free glass flip lid (BoxGeometry 2.03 x 0.05 x 1.93)
+	// Flush acrylic flip lid with glossy clearcoat + RoomEnvironment reflection
 	const lidPivot = new THREE.Group();
 	lidPivot.position.set(bodyOffsetX, 0.245, -0.965);
 	playerGroup.add(lidPivot);
@@ -1026,9 +1167,12 @@ export async function createDeskScene(
 			new THREE.MeshPhysicalMaterial({
 				color: PALETTE.EMERALD_LIGHT,
 				transparent: true,
-				opacity: 0.24,
-				roughness: 0.08,
+				opacity: 0.22,
+				roughness: 0.06,
 				metalness: 0.04,
+				clearcoat: 1.0,
+				clearcoatRoughness: 0.06,
+				envMapIntensity: 1.4,
 				depthWrite: false,
 			}),
 		),
@@ -1038,7 +1182,6 @@ export async function createDeskScene(
 	registerHit(lidMesh, "lid");
 	lidPivot.add(lidMesh);
 
-	// Rear hinges
 	const hingeGeo = trackRes(new THREE.BoxGeometry(0.16, 0.045, 0.08));
 	const hingeMat = makeStdMat(PALETTE.TRAY_DARK, { roughness: 0.8 });
 	for (const hx of [-0.8, 0.3]) {
@@ -1047,12 +1190,11 @@ export async function createDeskScene(
 		playerGroup.add(hinge);
 	}
 
-	// Diagonal white specular highlights on lid
 	const stripMat = trackRes(
 		new THREE.MeshBasicMaterial({
 			color: 0xffffff,
 			transparent: true,
-			opacity: 0.36,
+			opacity: 0.34,
 			depthWrite: false,
 			side: THREE.DoubleSide,
 			toneMapped: false,
@@ -1079,33 +1221,38 @@ export async function createDeskScene(
 	lidPivot.add(strip2);
 
 	// ============================================================
-	// PROP 4: OPEN B5 LYRICS NOTEBOOK (x = 3.2, z = 1.25)
+	// PROP 4: CURVED-PAGE B5 LYRICS NOTEBOOK (x = 1.05, z = 1.25)
 	// ============================================================
 	const notebookGroup = new THREE.Group();
-	notebookGroup.position.set(3.2, 0, 1.25);
-	notebookGroup.rotation.y = -0.15;
+	notebookGroup.position.set(1.05, 0, 1.25);
+	notebookGroup.rotation.y = -0.08;
 	scene.add(notebookGroup);
+
+	const nbAo = createContactAo(4.0, 2.85, 0.22);
+	nbAo.position.set(0, 0.002, 0);
+	notebookGroup.add(nbAo);
 
 	const nbCover = setShadowFlags(
 		new THREE.Mesh(
-			trackRes(new RoundedBoxGeometry(3.62, 0.06, 2.52, 3, 0.025)),
+			trackRes(new RoundedBoxGeometry(3.62, 0.05, 2.52, 3, 0.02)),
 			makeStdMat(PALETTE.NOTEBOOK_COVER, { roughness: 0.88 }),
 		),
 	);
-	nbCover.position.set(0, 0.03, 0);
+	nbCover.position.set(0, 0.025, 0);
 	registerHit(nbCover, "prop-notebook");
 	notebookGroup.add(nbCover);
 
 	const nbPages = setShadowFlags(
 		new THREE.Mesh(
-			trackRes(new RoundedBoxGeometry(3.46, 0.05, 2.38, 3, 0.02)),
+			trackRes(new RoundedBoxGeometry(3.48, 0.036, 2.4, 3, 0.015)),
 			makeStdMat(PALETTE.PAPER, { roughness: 0.92 }),
 		),
 	);
-	nbPages.position.set(0, 0.075, 0);
+	nbPages.position.set(0, 0.06, 0);
 	registerHit(nbPages, "prop-notebook");
 	notebookGroup.add(nbPages);
 
+	// Subdivided curved double-page surface (local +Z lifts upward after -PI/2 X rotation)
 	const nbCanvas = document.createElement("canvas");
 	nbCanvas.width = 1024;
 	nbCanvas.height = 768;
@@ -1114,12 +1261,26 @@ export async function createDeskScene(
 	nbTex.colorSpace = THREE.SRGBColorSpace;
 	nbTex.anisotropy = maxAniso;
 
+	const curvedPageGeo = trackRes(new THREE.PlaneGeometry(3.46, 2.38, 36, 4));
+	const posAttr = curvedPageGeo.getAttribute(
+		"position",
+	) as THREE_NS.BufferAttribute;
+	for (let i = 0; i < posAttr.count; i++) {
+		const px = posAttr.getX(i);
+		const u = px / 3.46 + 0.5; // 0..1 across both pages
+		const halfDist = Math.abs(u - 0.5) * 2; // 0 at spine, 1 at outer edge
+		const arch = Math.sin(halfDist * Math.PI) * 0.072;
+		posAttr.setZ(i, arch);
+	}
+	posAttr.needsUpdate = true;
+	curvedPageGeo.computeVertexNormals();
+
 	const nbSurface = new THREE.Mesh(
-		trackRes(new THREE.PlaneGeometry(3.42, 2.34)),
+		curvedPageGeo,
 		trackRes(new THREE.MeshBasicMaterial({ map: nbTex, toneMapped: false })),
 	);
 	nbSurface.rotation.x = -Math.PI / 2;
-	nbSurface.position.set(0, 0.102, 0);
+	nbSurface.position.set(0, 0.08, 0);
 	registerHit(nbSurface, "prop-notebook");
 	notebookGroup.add(nbSurface);
 
@@ -1134,12 +1295,13 @@ export async function createDeskScene(
 	registerHit(ribbonMesh, "prop-notebook");
 	notebookGroup.add(ribbonMesh);
 
+	// Minimalist pen resting neatly along top edge of notebook (zero right collision)
 	const penGroup = new THREE.Group();
-	penGroup.position.set(2.02, 0.05, 0.2);
-	penGroup.rotation.y = 0.18;
+	penGroup.position.set(0.2, 0.048, -1.42);
+	penGroup.rotation.y = Math.PI / 2 - 0.06;
 	const penBody = setShadowFlags(
 		new THREE.Mesh(
-			trackRes(new THREE.CylinderGeometry(0.05, 0.05, 1.55, 12)),
+			trackRes(new THREE.CylinderGeometry(0.045, 0.045, 1.5, 12)),
 			makeStdMat(PALETTE.WINDOW_WHITE, { roughness: 0.7 }),
 		),
 	);
@@ -1147,87 +1309,129 @@ export async function createDeskScene(
 	penGroup.add(penBody);
 	const penTip = setShadowFlags(
 		new THREE.Mesh(
-			trackRes(new THREE.ConeGeometry(0.05, 0.22, 12)),
+			trackRes(new THREE.ConeGeometry(0.045, 0.2, 12)),
 			makeStdMat(PALETTE.EMERALD, { roughness: 0.65 }),
 		),
 	);
 	penTip.rotation.x = Math.PI / 2;
-	penTip.position.z = 0.88;
+	penTip.position.z = 0.85;
 	penGroup.add(penTip);
 	notebookGroup.add(penGroup);
 
 	// ============================================================
-	// PROP 5: GUANSHAN CUP (x = -0.45, z = 1.65, open clearance)
+	// PROP 5: GUANSHAN CUP (right-hand desk edge: x = 4.15, z = 1.55)
 	// ============================================================
 	const cupGroup = new THREE.Group();
-	cupGroup.position.set(-0.45, 0, 1.65);
+	cupGroup.position.set(4.15, 0, 1.55);
 	scene.add(cupGroup);
+
+	const cupAo = createContactAo(1.22, 1.22, 0.24);
+	cupAo.position.set(0, 0.002, 0);
+	cupGroup.add(cupAo);
 
 	const coaster = setShadowFlags(
 		new THREE.Mesh(
-			trackRes(new THREE.CylinderGeometry(0.5, 0.52, 0.06, 28)),
-			makeStdMat(PALETTE.OAK_LIGHT, { map: oakTex, roughness: 0.82 }),
+			trackRes(new THREE.CylinderGeometry(0.52, 0.54, 0.06, 28)),
+			makeStdMat(PALETTE.OAK_LIGHT, { map: oakTex, roughness: 0.8 }),
 		),
 	);
 	coaster.position.y = 0.03;
 	registerHit(coaster, "prop-cup");
 	cupGroup.add(coaster);
 
+	// Pale emerald water disc + 3 multi-peak snow-capped mountains inside cup
+	const waterDisc = new THREE.Mesh(
+		trackRes(new THREE.CircleGeometry(0.39, 32)),
+		trackRes(
+			new THREE.MeshPhysicalMaterial({
+				color: "#BBE2CE",
+				transparent: true,
+				opacity: 0.55,
+				roughness: 0.1,
+				clearcoat: 0.8,
+				depthWrite: false,
+			}),
+		),
+	);
+	waterDisc.rotation.x = -Math.PI / 2;
+	waterDisc.position.y = 0.135;
+	cupGroup.add(waterDisc);
+
 	const mtnGroup = new THREE.Group();
-	mtnGroup.position.set(0, 0.07, 0);
-	const mtnMain = new THREE.Mesh(
-		trackRes(new THREE.ConeGeometry(0.25, 0.34, 6)),
-		makeStdMat(PALETTE.EMERALD, { roughness: 0.78 }),
-	);
-	mtnMain.position.set(0, 0.17, 0);
-	registerHit(mtnMain, "prop-cup");
-	mtnGroup.add(mtnMain);
+	mtnGroup.position.set(0, 0.12, 0);
+	const mountainPeaks = [
+		{ x: 0.0, z: -0.02, r: 0.23, h: 0.38, snowR: 0.1, snowH: 0.15, snowY: 0.31, segs: 6 },
+		{ x: -0.16, z: 0.09, r: 0.16, h: 0.26, snowR: 0.07, snowH: 0.1, snowY: 0.21, segs: 5 },
+		{ x: 0.15, z: 0.1, r: 0.14, h: 0.22, snowR: 0.06, snowH: 0.09, snowY: 0.18, segs: 5 },
+	];
+	const mtnMat = makeStdMat(PALETTE.EMERALD, { roughness: 0.72 });
+	const snowMat = makeStdMat(PALETTE.WINDOW_WHITE, { roughness: 0.82 });
+	for (const pk of mountainPeaks) {
+		const mtn = new THREE.Mesh(
+			trackRes(new THREE.ConeGeometry(pk.r, pk.h, pk.segs)),
+			mtnMat,
+		);
+		mtn.position.set(pk.x, pk.h / 2, pk.z);
+		registerHit(mtn, "prop-cup");
+		mtnGroup.add(mtn);
 
-	const mtnSnow = new THREE.Mesh(
-		trackRes(new THREE.ConeGeometry(0.11, 0.14, 6)),
-		makeStdMat(PALETTE.WINDOW_WHITE, { roughness: 0.85 }),
-	);
-	mtnSnow.position.set(0, 0.27, 0);
-	registerHit(mtnSnow, "prop-cup");
-	mtnGroup.add(mtnSnow);
-
-	const mtnSide = new THREE.Mesh(
-		trackRes(new THREE.ConeGeometry(0.16, 0.22, 5)),
-		makeStdMat(PALETTE.EMERALD, { roughness: 0.78 }),
-	);
-	mtnSide.position.set(-0.14, 0.11, 0.08);
-	registerHit(mtnSide, "prop-cup");
-	mtnGroup.add(mtnSide);
+		const cap = new THREE.Mesh(
+			trackRes(new THREE.ConeGeometry(pk.snowR, pk.snowH, pk.segs)),
+			snowMat,
+		);
+		cap.position.set(pk.x, pk.snowY, pk.z);
+		registerHit(cap, "prop-cup");
+		mtnGroup.add(cap);
+	}
 	cupGroup.add(mtnGroup);
 
 	const glassMat = trackRes(
 		new THREE.MeshPhysicalMaterial({
 			color: PALETTE.EMERALD_LIGHT,
 			transparent: true,
-			opacity: 0.32,
-			roughness: 0.1,
-			metalness: 0.04,
+			opacity: 0.28,
+			roughness: 0.06,
+			metalness: 0.02,
+			clearcoat: 1.0,
+			clearcoatRoughness: 0.05,
+			envMapIntensity: 1.5,
 			side: THREE.DoubleSide,
 			depthWrite: false,
 		}),
 	);
 	const glassWall = new THREE.Mesh(
-		trackRes(new THREE.CylinderGeometry(0.4, 0.4, 0.78, 32, 1, true)),
+		trackRes(new THREE.CylinderGeometry(0.41, 0.41, 0.82, 36, 1, true)),
 		glassMat,
 	);
-	glassWall.position.y = 0.47;
+	glassWall.position.y = 0.51;
 	glassWall.castShadow = false;
 	registerHit(glassWall, "prop-cup");
 	cupGroup.add(glassWall);
 
 	const glassBottom = new THREE.Mesh(
-		trackRes(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 32)),
+		trackRes(new THREE.CylinderGeometry(0.41, 0.41, 0.08, 36)),
 		glassMat,
 	);
-	glassBottom.position.y = 0.09;
+	glassBottom.position.y = 0.1;
 	glassBottom.castShadow = false;
 	registerHit(glassBottom, "prop-cup");
 	cupGroup.add(glassBottom);
+
+	const glassRim = new THREE.Mesh(
+		trackRes(new THREE.TorusGeometry(0.41, 0.014, 10, 40)),
+		trackRes(
+			new THREE.MeshPhysicalMaterial({
+				color: "#D5EFE2",
+				transparent: true,
+				opacity: 0.65,
+				roughness: 0.08,
+				clearcoat: 1.0,
+			}),
+		),
+	);
+	glassRim.rotation.x = Math.PI / 2;
+	glassRim.position.y = 0.92;
+	cupGroup.add(glassRim);
 
 	// ============================================================
 	// CUP MIST SPRITES & PLAYING MUSIC NOTES
@@ -1329,15 +1533,60 @@ export async function createDeskScene(
 	};
 
 	// ============================================================
-	// RAYCASTING, KNOB DRAG & CLICK-BLANK-TO-EXIT
+	// RAYCASTING, HOVER TOOLTIPS, UV CLICKS & BLANK RETURN
 	// ============================================================
+	const getHoverLabel = (target: HitTarget): string => {
+		switch (target) {
+			case "btn-play":
+				return callbacks.getState().playing ? "暂停播放" : "点击播放";
+			case "btn-eject":
+				return lidOpen ? "合上盖板" : "打开盖板";
+			case "btn-prev":
+				return "上一首";
+			case "btn-next":
+				return "下一首";
+			case "btn-loop":
+				return callbacks.getState().loop === "one"
+					? "切换为列表循环"
+					: "切换为单曲循环";
+			case "knob":
+				return "上下拖动调节音量";
+			case "lid":
+				return lidOpen ? "合上盖板" : "打开盖板";
+			case "disc":
+				return "光盘 · 点击播放 / 暂停";
+			case "prop-cd":
+				return currentPreset === "cd"
+					? "CD 机 · 点击按键互动"
+					: "CD 机 · 点击拉近操作";
+			case "prop-frame":
+				return currentPreset === "frame"
+					? "封面相框 · 点击空白返回"
+					: "封面相框 · 点击欣赏";
+			case "prop-notebook":
+				return currentPreset === "notebook"
+					? "歌词本 · 点曲目切歌 / 点右下翻页"
+					: "歌词本 · 点击翻阅";
+			case "prop-monitor":
+				return currentPreset === "monitor"
+					? "显示屏 · 点击进度条跳转"
+					: "显示屏 · 点击放大";
+			case "prop-cup":
+				return "观山杯 · 点击换下一首";
+		}
+	};
+
 	const raycaster = new THREE.Raycaster();
 	const pointerNdc = new THREE.Vector2();
 	let draggingKnob = false;
 	let dragStartY = 0;
 	let downPos = { x: 0, y: 0 };
+	let lastHoverTarget: HitTarget | null = null;
 
-	const pickHit = (clientX: number, clientY: number): HitTarget | null => {
+	const pickHit = (
+		clientX: number,
+		clientY: number,
+	): { target: HitTarget; uv?: HitUv } | null => {
 		const rect = renderer.domElement.getBoundingClientRect();
 		if (rect.width <= 0 || rect.height <= 0) return null;
 		pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -1345,35 +1594,61 @@ export async function createDeskScene(
 		raycaster.setFromCamera(pointerNdc, camera);
 		const hits = raycaster.intersectObjects(interactiveMeshes, false);
 		if (hits.length === 0) return null;
-		return (hits[0].object.name as HitTarget) || null;
+		const hit = hits[0];
+		const target = hit.object.name as HitTarget;
+		if (!target) return null;
+		return {
+			target,
+			uv: hit.uv ? { x: hit.uv.x, y: hit.uv.y } : undefined,
+		};
 	};
 
 	const onPointerMove = (e: PointerEvent) => {
+		const rect = renderer.domElement.getBoundingClientRect();
+		if (rect.width > 0 && rect.height > 0) {
+			pointerNormX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+			pointerNormY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+		}
+
 		if (draggingKnob) {
 			const dy = dragStartY - e.clientY;
 			dragStartY = e.clientY;
 			callbacks.onVolumeDrag(dy / 140);
-			lastControlInteraction = performance.now();
 			return;
 		}
-		const hit = pickHit(e.clientX, e.clientY);
-		renderer.domElement.style.cursor = hit
-			? hit === "knob"
+
+		const picked = pickHit(e.clientX, e.clientY);
+		const target = picked?.target ?? null;
+		renderer.domElement.style.cursor = target
+			? target === "knob"
 				? "ns-resize"
 				: "pointer"
-			: "grab";
+			: "default";
+
 		for (const [k, b] of buttonAnims) {
-			b.hover = hit === k;
+			b.hover = target === k;
+		}
+
+		if (target) {
+			lastHoverTarget = target;
+			callbacks.onHoverChange?.({
+				target,
+				label: getHoverLabel(target),
+				x: e.clientX,
+				y: e.clientY,
+			});
+		} else if (lastHoverTarget !== null) {
+			lastHoverTarget = null;
+			callbacks.onHoverChange?.(null);
 		}
 	};
 
 	const onPointerDown = (e: PointerEvent) => {
 		downPos = { x: e.clientX, y: e.clientY };
-		const hit = pickHit(e.clientX, e.clientY);
-		if (hit === "knob") {
+		const picked = pickHit(e.clientX, e.clientY);
+		if (picked?.target === "knob") {
 			draggingKnob = true;
 			dragStartY = e.clientY;
-			controls.enabled = false;
 			renderer.domElement.setPointerCapture(e.pointerId);
 		}
 	};
@@ -1381,7 +1656,6 @@ export async function createDeskScene(
 	const onPointerUp = (e: PointerEvent) => {
 		if (draggingKnob) {
 			draggingKnob = false;
-			controls.enabled = true;
 			try {
 				renderer.domElement.releasePointerCapture(e.pointerId);
 			} catch {
@@ -1390,12 +1664,11 @@ export async function createDeskScene(
 			return;
 		}
 		const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-		if (dist > 6) return;
-		const hit = pickHit(e.clientX, e.clientY);
-		if (hit && hit !== "knob") {
-			callbacks.onHit(hit);
-			lastControlInteraction = performance.now();
-		} else if (!hit && currentPreset !== "overview") {
+		if (dist > 8) return;
+		const picked = pickHit(e.clientX, e.clientY);
+		if (picked) {
+			callbacks.onHit(picked.target, picked.uv);
+		} else if (currentPreset !== "overview") {
 			handle.setPreset("overview");
 		}
 	};
@@ -1403,6 +1676,10 @@ export async function createDeskScene(
 	const onPointerLeave = () => {
 		for (const b of buttonAnims.values()) {
 			b.hover = false;
+		}
+		if (lastHoverTarget !== null) {
+			lastHoverTarget = null;
+			callbacks.onHoverChange?.(null);
 		}
 	};
 
@@ -1447,7 +1724,7 @@ export async function createDeskScene(
 
 		const spineGrad = nctx.createLinearGradient(492, 0, 532, 0);
 		spineGrad.addColorStop(0, "rgba(43, 54, 49, 0)");
-		spineGrad.addColorStop(0.5, "rgba(43, 54, 49, 0.2)");
+		spineGrad.addColorStop(0.5, "rgba(43, 54, 49, 0.24)");
 		spineGrad.addColorStop(1, "rgba(43, 54, 49, 0)");
 		nctx.fillStyle = spineGrad;
 		nctx.fillRect(492, 0, 40, 768);
@@ -1459,7 +1736,7 @@ export async function createDeskScene(
 		nctx.lineTo(512, 752);
 		nctx.stroke();
 
-		// Left page
+		// Left page: header + interactive 5-track index
 		nctx.fillStyle = PALETTE.INK;
 		nctx.font = 'bold 36px "Noto Serif SC", "Songti SC", serif';
 		nctx.textBaseline = "top";
@@ -1511,7 +1788,7 @@ export async function createDeskScene(
 		nctx.lineTo(458, 696);
 		nctx.stroke();
 
-		// Right page
+		// Right page: active track lyrics + page indicator
 		nctx.fillStyle = "#3B785B";
 		nctx.font = 'bold 22px "JetBrains Mono", monospace';
 		nctx.fillText(`TRACK ${st.trackNo.toString().padStart(2, "0")}`, 554, 52);
@@ -1534,7 +1811,7 @@ export async function createDeskScene(
 		nctx.fillStyle = "rgba(43, 54, 49, 0.65)";
 		nctx.font = '20px "JetBrains Mono", monospace';
 		nctx.textAlign = "right";
-		nctx.fillText(`${notebookPage + 1} / ${notebookPageCount}`, 964, 706);
+		nctx.fillText(`${notebookPage + 1} / ${notebookPageCount} ▸`, 964, 706);
 		nctx.textAlign = "left";
 
 		nbTex.needsUpdate = true;
@@ -1695,9 +1972,9 @@ export async function createDeskScene(
 		const ratio =
 			st.duration > 0 ? Math.min(1, Math.max(0, st.time / st.duration)) : 0;
 		monCtx.fillStyle = "rgba(159, 242, 200, 0.2)";
-		monCtx.fillRect(42, 512, 876, 10);
+		monCtx.fillRect(42, 512, 876, 12);
 		monCtx.fillStyle = PALETTE.EMERALD;
-		monCtx.fillRect(42, 512, 876 * ratio, 10);
+		monCtx.fillRect(42, 512, 876 * ratio, 12);
 
 		monCtx.textAlign = "left";
 		monTex.needsUpdate = true;
@@ -1763,7 +2040,7 @@ export async function createDeskScene(
 		discSpeed += (targetSpeed - discSpeed) * Math.min(1, dt * 4.5);
 		discGroup.rotation.y -= discSpeed * dt;
 
-		// Lid spring animation (-92 deg open -> never hits frame/monitor)
+		// Lid spring animation
 		const targetLid = lidOpen ? (-92 * Math.PI) / 180 : 0;
 		const force = (targetLid - lidAngle) * 140 - lidVelocity * 16;
 		lidVelocity += force * dt;
@@ -1787,7 +2064,7 @@ export async function createDeskScene(
 
 		// Cup mist & pulse
 		const cupGlowActive = now < cupPulseUntil;
-		glassMat.opacity = cupGlowActive ? 0.5 : 0.32;
+		glassMat.opacity = cupGlowActive ? 0.45 : 0.28;
 		for (const m of cupMists) {
 			m.sprite.material.opacity = cupGlowActive ? 0.42 : 0.28;
 			if (!reducedMotion) {
@@ -1826,31 +2103,47 @@ export async function createDeskScene(
 			n.sprite.scale.set(pulse, pulse, 1);
 		}
 
-		// Smooth camera preset transition
-		if (transitionActive) {
-			const alpha = 1 - Math.exp(-5.2 * dt);
+		// Smooth pointer parallax + cinematic camera motion
+		if (!reducedMotion) {
+			smoothParallaxX += (pointerNormX - smoothParallaxX) * Math.min(1, dt * 4);
+			smoothParallaxY += (pointerNormY - smoothParallaxY) * Math.min(1, dt * 4);
+		}
+		const pxScale = currentPreset === "overview" ? 0.42 : 0.08;
+		const pyScale = currentPreset === "overview" ? 0.18 : 0.05;
+		const parX = reducedMotion ? 0 : smoothParallaxX * pxScale;
+		const parY = reducedMotion ? 0 : -smoothParallaxY * pyScale;
+
+		if (introActive) {
+			introElapsed += dt;
+			const t = Math.min(1, introElapsed / introDuration);
+			const ease = 1 - Math.pow(1 - t, 3);
+			const pose = getPresetPose("overview");
+			camera.position.set(
+				THREE.MathUtils.lerp(introStartPos.x, pose.pos[0] + parX, ease),
+				THREE.MathUtils.lerp(introStartPos.y, pose.pos[1] + parY, ease),
+				THREE.MathUtils.lerp(introStartPos.z, pose.pos[2], ease),
+			);
+			currentLookAt.set(...pose.target);
+			if (t >= 1) {
+				introActive = false;
+			}
+		} else {
+			const pose = getPresetPose(currentPreset);
+			targetCamPos.set(pose.pos[0] + parX, pose.pos[1] + parY, pose.pos[2]);
+			targetCamLook.set(...pose.target);
+			const alpha = transitionActive
+				? 1 - Math.exp(-5.4 * dt)
+				: 1 - Math.exp(-6.0 * dt);
 			camera.position.lerp(targetCamPos, alpha);
-			controls.target.lerp(targetCamLook, alpha);
+			currentLookAt.lerp(targetCamLook, alpha);
 			if (
-				camera.position.distanceTo(targetCamPos) < 0.02 &&
-				controls.target.distanceTo(targetCamLook) < 0.02
+				transitionActive &&
+				camera.position.distanceTo(targetCamPos) < 0.03
 			) {
-				camera.position.copy(targetCamPos);
-				controls.target.copy(targetCamLook);
 				transitionActive = false;
 			}
-		} else if (
-			currentPreset === "overview" &&
-			!isUserOrbiting &&
-			now - lastControlInteraction > 4000
-		) {
-			const pose = getPresetPose("overview");
-			targetCamPos.set(...pose.pos);
-			targetCamLook.set(...pose.target);
-			camera.position.lerp(targetCamPos, Math.min(1, dt * 1.4));
-			controls.target.lerp(targetCamLook, Math.min(1, dt * 1.4));
 		}
-		controls.update();
+		camera.lookAt(currentLookAt);
 
 		drawNotebookIfDirty(false);
 		screenDrawTimer += dt;
@@ -1870,6 +2163,7 @@ export async function createDeskScene(
 
 	const handle: DeskSceneHandle = {
 		setPreset(preset: CameraPreset) {
+			introActive = false;
 			currentPreset = preset;
 			camera.fov = computeFov(preset);
 			camera.updateProjectionMatrix();
@@ -1877,7 +2171,6 @@ export async function createDeskScene(
 			targetCamPos.set(...pose.pos);
 			targetCamLook.set(...pose.target);
 			transitionActive = true;
-			lastControlInteraction = performance.now();
 			callbacks.onPresetChange?.(preset);
 		},
 		getPreset() {
@@ -1918,12 +2211,10 @@ export async function createDeskScene(
 			camera.aspect = w / h;
 			camera.updateProjectionMatrix();
 			renderer.setSize(w, h);
-			if (!isUserOrbiting) {
-				const pose = getPresetPose(currentPreset);
-				targetCamPos.set(...pose.pos);
-				targetCamLook.set(...pose.target);
-				transitionActive = true;
-			}
+			const pose = getPresetPose(currentPreset);
+			targetCamPos.set(...pose.pos);
+			targetCamLook.set(...pose.target);
+			transitionActive = true;
 		},
 		setPaused(p: boolean) {
 			paused = p;
@@ -1938,7 +2229,6 @@ export async function createDeskScene(
 			renderer.domElement.removeEventListener("pointerup", onPointerUp);
 			renderer.domElement.removeEventListener("pointerleave", onPointerLeave);
 
-			controls.dispose();
 			for (const n of notes) {
 				playerGroup.remove(n.sprite);
 				n.sprite.material.dispose();

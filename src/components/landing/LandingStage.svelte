@@ -5,6 +5,8 @@ import {
 	type CameraPreset,
 	type DeskSceneHandle,
 	type HitTarget,
+	type HitUv,
+	type HoverInfo,
 	createDeskScene,
 } from "@/components/album/scene";
 import { album } from "@/data/album";
@@ -13,14 +15,7 @@ import {
 	formatDuration,
 	getAlbumPlayer,
 } from "@/scripts/album-player";
-
-const presetTabs: { id: CameraPreset; label: string }[] = [
-	{ id: "overview", label: "全景" },
-	{ id: "cd", label: "CD机" },
-	{ id: "frame", label: "相框" },
-	{ id: "notebook", label: "歌词本" },
-	{ id: "monitor", label: "显示屏" },
-];
+import { deskSfx } from "@/scripts/desk-sfx";
 
 let stageEl: HTMLDivElement | undefined;
 let sceneHandle: DeskSceneHandle | null = null;
@@ -38,6 +33,10 @@ let currentTime = $state(0);
 let duration = $state(album.tracks[0]?.duration ?? 192);
 let loopMode = $state<LoopMode>("all");
 let lidOpen = $state(false);
+let sfxMuted = $state(deskSfx.isMuted());
+
+let hoverInfo = $state<HoverInfo | null>(null);
+let pointerFine = $state(false);
 
 let notebookPage = $state(0);
 let notebookTotalPages = $state(1);
@@ -92,36 +91,17 @@ function syncFromPlayer() {
 	}
 }
 
-function playPentatonicChime() {
-	try {
-		const Ctor =
-			window.AudioContext ||
-			(window as unknown as { webkitAudioContext?: typeof AudioContext })
-				.webkitAudioContext;
-		if (!Ctor) return;
-		const ctx = new Ctor();
-		const notes = [523.25, 659.25, 783.99, 1046.5];
-		const freq = notes[Math.floor(Math.random() * notes.length)];
-		const osc = ctx.createOscillator();
-		const gain = ctx.createGain();
-		osc.type = "sine";
-		osc.frequency.setValueAtTime(freq, ctx.currentTime);
-		gain.gain.setValueAtTime(0.08, ctx.currentTime);
-		gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
-		osc.connect(gain);
-		gain.connect(ctx.destination);
-		osc.start();
-		osc.stop(ctx.currentTime + 0.72);
-		setTimeout(() => void ctx.close(), 800);
-	} catch {
-		// ignore audio chime errors
+function handleToggleSfx() {
+	sfxMuted = deskSfx.toggleMuted();
+	if (!sfxMuted) {
+		deskSfx.playButton();
 	}
 }
 
 function handleToggleLid() {
 	if (!player) return;
-	player.playClickSfx("eject");
 	lidOpen = !lidOpen;
+	deskSfx.playLid(lidOpen);
 	sceneHandle?.setLidOpen(lidOpen);
 	if (lidOpen && player.playing) {
 		player.pause();
@@ -130,8 +110,12 @@ function handleToggleLid() {
 
 function handlePlayToggle() {
 	if (!player) return;
-	player.playClickSfx("button");
-	if (!player.playing && lidOpen) {
+	const starting = !player.playing;
+	deskSfx.playButton();
+	if (starting) {
+		deskSfx.playDiscSpinUp();
+	}
+	if (starting && lidOpen) {
 		lidOpen = false;
 		sceneHandle?.setLidOpen(false);
 	}
@@ -140,7 +124,11 @@ function handlePlayToggle() {
 
 function handleSelectTrack(idx: number) {
 	if (!player) return;
-	player.playClickSfx("button");
+	const starting = !player.playing;
+	deskSfx.playButton();
+	if (starting) {
+		deskSfx.playDiscSpinUp();
+	}
 	if (lidOpen) {
 		lidOpen = false;
 		sceneHandle?.setLidOpen(false);
@@ -153,7 +141,9 @@ function handleSelectTrack(idx: number) {
 
 function handlePrev() {
 	if (!player) return;
-	player.playClickSfx("button");
+	const starting = !player.playing;
+	deskSfx.playButton();
+	if (starting) deskSfx.playDiscSpinUp();
 	if (lidOpen) {
 		lidOpen = false;
 		sceneHandle?.setLidOpen(false);
@@ -163,7 +153,9 @@ function handlePrev() {
 
 function handleNext() {
 	if (!player) return;
-	player.playClickSfx("button");
+	const starting = !player.playing;
+	deskSfx.playButton();
+	if (starting) deskSfx.playDiscSpinUp();
 	if (lidOpen) {
 		lidOpen = false;
 		sceneHandle?.setLidOpen(false);
@@ -173,7 +165,7 @@ function handleNext() {
 
 function handleToggleLoop() {
 	if (!player) return;
-	player.playClickSfx("button");
+	deskSfx.playButton();
 	player.toggleLoop();
 }
 
@@ -192,6 +184,9 @@ function handleSeekCommit(e: Event) {
 }
 
 function selectPreset(next: CameraPreset) {
+	if (next !== preset) {
+		deskSfx.playFocusTick();
+	}
 	preset = next;
 	sceneHandle?.setPreset(next);
 }
@@ -201,12 +196,14 @@ function turnNotebookPage(delta: number) {
 		0,
 		Math.min(notebookTotalPages - 1, notebookPage + delta),
 	);
-	notebookPage = next;
-	sceneHandle?.setNotebookPage(next);
-	player?.playClickSfx("button");
+	if (next !== notebookPage) {
+		notebookPage = next;
+		sceneHandle?.setNotebookPage(next);
+		deskSfx.playPageFlip();
+	}
 }
 
-function handleHit(target: HitTarget) {
+function handleHit(target: HitTarget, uv?: HitUv) {
 	switch (target) {
 		case "btn-eject":
 			sceneHandle?.triggerButtonPress("btn-eject");
@@ -234,19 +231,54 @@ function handleHit(target: HitTarget) {
 		case "disc":
 			handlePlayToggle();
 			break;
+		case "prop-cd":
+			selectPreset(preset === "cd" ? "overview" : "cd");
+			break;
 		case "prop-frame":
 			selectPreset(preset === "frame" ? "overview" : "frame");
 			break;
 		case "prop-notebook":
+			if (preset === "notebook" && uv) {
+				if (uv.x < 0.48) {
+					const canvasY = (1 - uv.y) * 768;
+					const idx = Math.floor((canvasY - 168) / 76);
+					if (idx >= 0 && idx < album.tracks.length) {
+						handleSelectTrack(idx);
+						break;
+					}
+				} else if (uv.x > 0.52 && uv.y < 0.35) {
+					if (notebookTotalPages > 1) {
+						const next = (notebookPage + 1) % notebookTotalPages;
+						notebookPage = next;
+						sceneHandle?.setNotebookPage(next);
+						deskSfx.playPageFlip();
+					}
+					break;
+				}
+			}
 			selectPreset(preset === "notebook" ? "overview" : "notebook");
 			break;
 		case "prop-monitor":
+			if (preset === "monitor" && uv && uv.y < 0.16 && uv.x >= 0.04 && uv.x <= 0.96) {
+				const ratio = Math.min(1, Math.max(0, (uv.x - 0.04) / 0.92));
+				const targetTime = ratio * duration;
+				currentTime = targetTime;
+				player?.seek(targetTime);
+				deskSfx.playButton();
+				break;
+			}
 			selectPreset(preset === "monitor" ? "overview" : "monitor");
 			break;
 		case "prop-cup":
 			sceneHandle?.triggerCupPulse();
-			playPentatonicChime();
-			handleNext();
+			deskSfx.playCupChime();
+			if (player) {
+				if (lidOpen) {
+					lidOpen = false;
+					sceneHandle?.setLidOpen(false);
+				}
+				player.next();
+			}
 			break;
 	}
 }
@@ -275,6 +307,7 @@ let unsubs: (() => void)[] = [];
 let resizeObserver: ResizeObserver | null = null;
 
 onMount(async () => {
+	pointerFine = window.matchMedia("(pointer: fine)").matches;
 	player = getAlbumPlayer();
 	unsubs.push(
 		player.on("state", syncFromPlayer),
@@ -326,6 +359,9 @@ onMount(async () => {
 					{
 						onHit: handleHit,
 						onVolumeDrag: handleVolumeDrag,
+						onHoverChange: (info) => {
+							hoverInfo = info;
+						},
 						onPresetChange: (next) => {
 							preset = next;
 						},
@@ -426,43 +462,48 @@ onDestroy(() => {
 		<div
 			bind:this={stageEl}
 			class="fixed inset-0 w-full h-full z-10"
-			aria-label="白色窗台床边 3D 桌面布景，可拖拽调整视角，点击 CD 机、相框、歌词本、显示屏与观山杯进行互动"
+			aria-label="白色窗台床边 3D 桌面布景，可点击 CD 机、相框、歌词本、显示屏与观山杯进行互动"
 		></div>
 	{/if}
 
-	<!-- Top Floating HUD -->
-	<header class="pointer-events-none fixed top-0 inset-x-0 z-30 px-4 md:px-8 pt-4 md:pt-5 flex flex-wrap items-start justify-between gap-3">
-		<!-- Top-left Minimal Brand Pill -->
-		<div class="pointer-events-auto glass-card rounded-2xl px-3.5 py-2 shadow-sm">
-			<div class="text-sm font-semibold tracking-wider text-[#1F2D27]">
+	<!-- Cursor-Following Hover Tooltip (Desktop pointer: fine only) -->
+	{#if pointerFine && hoverInfo}
+		<div
+			class="pointer-events-none fixed z-40 px-2.5 py-1 rounded-lg text-[11px] font-medium text-[#1F2D27] glass-card shadow-sm whitespace-nowrap transition-opacity duration-100"
+			style={`left: ${Math.min(hoverInfo.x + 14, window.innerWidth - 180)}px; top: ${Math.min(hoverInfo.y + 18, window.innerHeight - 40)}px;`}
+		>
+			{hoverInfo.label}
+		</div>
+	{/if}
+
+	<!-- Top Minimal Unboxed Corner Elements -->
+	<header class="pointer-events-none fixed top-0 inset-x-0 z-30 px-5 md:px-8 pt-5 flex items-start justify-between gap-3">
+		<!-- Top-left: Unboxed minimal typography -->
+		<div class="pointer-events-auto">
+			<div class="text-sm md:text-base font-semibold tracking-wider text-[#1F2D27]">
 				篝火边，冷饮摊
 			</div>
-			<p class="text-[11px] text-[#3B785B] mt-0.5 tracking-wider font-serif-cn">
-				《{album.title}》 · {album.vocal}
+			<p class="text-[11px] text-[#4C6257] mt-0.5 tracking-wider font-serif-cn">
+				《{album.title}》 · {album.artist} × {album.vocal}
 			</p>
 		</div>
 
-		<!-- Top-right: View Presets + Enter Blog CTA -->
-		<div class="pointer-events-auto flex flex-wrap items-center justify-end gap-2.5 max-w-full">
-			{#if !webglFailed}
-				<nav
-					aria-label="桌面视角切换"
-					class="glass-card flex items-center gap-1 rounded-full p-1 shadow-sm overflow-x-auto max-w-[calc(100vw-2rem)]"
-				>
-					{#each presetTabs as tab}
-						<button
-							type="button"
-							onclick={() => selectPreset(tab.id)}
-							class="px-2.5 md:px-3 py-1 rounded-full text-xs whitespace-nowrap transition
-							{preset === tab.id
-								? 'bg-[#4F9474] text-white font-semibold shadow-sm'
-								: 'text-[#36423C] hover:text-[#2E5E48] hover:bg-black/5'}"
-						>
-							{tab.label}
-						</button>
-					{/each}
-				</nav>
-			{/if}
+		<!-- Top-right: SFX Mute Toggle + Enter Blog CTA -->
+		<div class="pointer-events-auto flex items-center gap-2">
+			<button
+				type="button"
+				onclick={handleToggleSfx}
+				aria-label={sfxMuted ? "开启桌面互动音效" : "关闭桌面互动音效"}
+				title={sfxMuted ? "互动音效已静音（点击开启）" : "互动音效已开启（点击静音）"}
+				class="glass-card w-9 h-9 rounded-full flex items-center justify-center text-[#36423C] hover:text-[#2E5E48] transition shadow-xs"
+			>
+				<Icon
+					icon={sfxMuted
+						? "material-symbols:volume-off-rounded"
+						: "material-symbols:volume-up-rounded"}
+					class="text-base"
+				/>
+			</button>
 
 			<a
 				href="/blog/"
@@ -481,11 +522,11 @@ onDestroy(() => {
 		</div>
 	</header>
 
-	<!-- Focus Context Controls (above bottom playback bar) -->
+	<!-- Focus Context Controls (only visible when zoomed into an object) -->
 	{#if !webglFailed && preset !== "overview"}
-		<div class="pointer-events-none fixed bottom-[5.4rem] md:bottom-[4.8rem] inset-x-0 z-30 flex flex-col items-center gap-2 px-4">
+		<div class="pointer-events-none fixed bottom-[4.4rem] inset-x-0 z-30 flex flex-col items-center gap-2 px-4">
 			{#if preset === "notebook"}
-				<div class="pointer-events-auto glass-card flex items-center gap-2 rounded-full px-3.5 py-1.5 shadow-md text-xs">
+				<div class="pointer-events-auto glass-card flex items-center gap-2 rounded-full px-3.5 py-1 shadow-md text-xs">
 					<button
 						type="button"
 						onclick={() => turnNotebookPage(-1)}
@@ -511,7 +552,40 @@ onDestroy(() => {
 						onclick={() => (fullLyricsModalOpen = !fullLyricsModalOpen)}
 						class="px-2 py-0.5 rounded-full text-[#2E5E48] font-medium hover:bg-[#4F9474]/15 transition"
 					>
-						{fullLyricsModalOpen ? "收起文本歌词" : "展开完整文本歌词"}
+						{fullLyricsModalOpen ? "收起文本" : "完整文本"}
+					</button>
+				</div>
+			{:else if preset === "cd" || preset === "monitor"}
+				<div class="pointer-events-auto glass-card flex items-center gap-2.5 rounded-full px-3.5 py-1 shadow-md text-xs w-[280px] md:w-[340px]">
+					<div class="relative flex-1 h-4 flex items-center">
+						<div class="w-full h-1 rounded-full bg-[#36423C]/15 overflow-hidden">
+							<div
+								class="h-full rounded-full bg-[#4F9474] transition-[width] duration-75"
+								style={`width: ${progressPct}%;`}
+							></div>
+						</div>
+						<input
+							type="range"
+							min="0"
+							max="100"
+							step="0.1"
+							value={progressPct}
+							oninput={handleSeekInput}
+							onchange={handleSeekCommit}
+							aria-label="播放进度"
+							class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+						/>
+					</div>
+					<button
+						type="button"
+						onclick={handleToggleLoop}
+						aria-label={loopMode === "one" ? "切换为列表循环" : "切换为单曲循环"}
+						class="px-2 py-0.5 rounded-full text-[10px] font-mono-lcd border transition shrink-0
+						{loopMode === 'one'
+							? 'border-[#4F9474] text-[#2E5E48] bg-[#4F9474]/15 font-semibold'
+							: 'border-[#36423C]/20 text-[#566860] hover:text-[#1F2D27]'}"
+					>
+						{loopMode === "one" ? "RPT1" : "ALL"}
 					</button>
 				</div>
 			{/if}
@@ -521,13 +595,12 @@ onDestroy(() => {
 				onclick={() => selectPreset("overview")}
 				class="pointer-events-auto glass-card inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] text-[#1F2D27] hover:text-[#2E5E48] shadow-sm transition"
 			>
-				<Icon icon="material-symbols:zoom-out-map-rounded" class="text-sm text-[#4F9474]" />
-				<span>返回全景 (Esc)</span>
+				<span>← 返回桌面 (Esc)</span>
 			</button>
 		</div>
 	{/if}
 
-	<!-- Optional Full-Text Lyrics Sheet for Notebook Reading -->
+	<!-- Optional Full-Text Lyrics Modal -->
 	{#if fullLyricsModalOpen}
 		<div class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#1F2D27]/25 backdrop-blur-xs">
 			<div class="max-w-lg w-full rounded-3xl p-6 bg-white/95 backdrop-blur-xl border border-[#36423C]/15 shadow-2xl">
@@ -556,114 +629,59 @@ onDestroy(() => {
 		</div>
 	{/if}
 
-	<!-- Bottom Slim Playback Control Bar -->
-	<footer class="pointer-events-none fixed bottom-3 md:bottom-4 inset-x-0 z-30 px-3 md:px-6 flex justify-center">
-		<div class="pointer-events-auto glass-card w-full max-w-[980px] rounded-2xl md:rounded-full px-3.5 md:px-4 py-2 flex flex-col md:flex-row items-center gap-2 md:gap-3 shadow-lg">
-			<!-- Desktop 5-track quick selector -->
-			<div class="hidden md:flex items-center gap-1 shrink-0">
-				{#each album.tracks as track, idx}
-					{@const active = idx === trackIndex}
-					<button
-						type="button"
-						data-album-play-control
-						onclick={() => handleSelectTrack(idx)}
-						class="px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition
-						{active
-							? 'bg-[#4F9474]/18 text-[#2E5E48] border border-[#4F9474]/50 font-semibold'
-							: 'text-[#36423C] hover:text-[#1F2D27] hover:bg-black/5 border border-transparent'}"
-					>
-						{track.no.toString().padStart(2, "0")} {track.title}
-					</button>
-				{/each}
-			</div>
+	<!-- Compact Centered Bottom Micro Status Pill (~280-340px) -->
+	<footer class="pointer-events-none fixed bottom-3.5 inset-x-0 z-30 px-4 flex justify-center">
+		<div class="pointer-events-auto glass-card rounded-full px-3 py-1.5 flex items-center gap-2 shadow-md max-w-[340px]">
+			<button
+				type="button"
+				onclick={() => selectPreset(preset === "notebook" ? "overview" : "notebook")}
+				title="点击查看歌词本"
+				class="text-xs font-semibold text-[#1F2D27] hover:text-[#2E5E48] truncate max-w-[6.5rem] pl-1 transition"
+			>
+				{currentTrack.title}
+			</button>
 
-			<div class="hidden md:block w-px h-5 bg-[#36423C]/12 shrink-0"></div>
-
-			<!-- Transport + Progress + Loop -->
-			<div class="w-full flex items-center gap-2.5 min-w-0">
-				<div class="flex items-center gap-1 shrink-0">
-					<button
-						type="button"
-						data-album-play-control
-						onclick={handlePrev}
-						aria-label="上一首"
-						class="w-7 h-7 rounded-full flex items-center justify-center text-[#36423C] hover:text-[#2E5E48] hover:bg-black/5 transition"
-					>
-						<Icon icon="material-symbols:skip-previous-rounded" class="text-lg" />
-					</button>
-					<button
-						type="button"
-						data-album-play-control
-						onclick={handlePlayToggle}
-						aria-label={resumePending ? "继续播放" : playing ? "暂停" : "播放"}
-						class="relative w-8 h-8 rounded-full flex items-center justify-center bg-[#4F9474] text-white hover:bg-[#3E7E60] transition shadow-sm"
-					>
-						{#if resumePending}
-							<span class="pointer-events-none absolute inset-0 rounded-full ring-2 ring-[#4F9474] animate-ping opacity-75"></span>
-						{/if}
-						<Icon
-							icon={playing
-								? "material-symbols:pause-rounded"
-								: "material-symbols:play-arrow-rounded"}
-							class="text-lg"
-						/>
-					</button>
-					<button
-						type="button"
-						data-album-play-control
-						onclick={handleNext}
-						aria-label="下一首"
-						class="w-7 h-7 rounded-full flex items-center justify-center text-[#36423C] hover:text-[#2E5E48] hover:bg-black/5 transition"
-					>
-						<Icon icon="material-symbols:skip-next-rounded" class="text-lg" />
-					</button>
-				</div>
-
-				<!-- Mobile current track label -->
-				<span class="md:hidden text-xs font-semibold text-[#2E5E48] truncate max-w-[4.5rem] shrink-0">
-					{currentTrack.title}
-				</span>
-
-				<!-- Seekable Progress Bar -->
-				<div class="flex-1 flex items-center gap-2 min-w-0">
-					<div class="relative flex-1 h-4 flex items-center">
-						<div class="w-full h-1.5 rounded-full bg-[#36423C]/12 overflow-hidden">
-							<div
-								class="h-full rounded-full bg-[#4F9474] transition-[width] duration-75"
-								style={`width: ${progressPct}%;`}
-							></div>
-						</div>
-						<input
-							type="range"
-							min="0"
-							max="100"
-							step="0.1"
-							value={progressPct}
-							oninput={handleSeekInput}
-							onchange={handleSeekCommit}
-							aria-label="播放进度"
-							class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-						/>
-					</div>
-					<span class="text-[11px] font-mono-lcd text-[#566860] shrink-0 tabular-nums">
-						{formatDuration(seeking ? seekPreviewTime : currentTime)} / {formatDuration(duration)}
-					</span>
-				</div>
-
-				<!-- Loop Toggle -->
+			<div class="flex items-center gap-0.5 shrink-0">
 				<button
 					type="button"
-					onclick={handleToggleLoop}
-					aria-label={loopMode === "one" ? "切换为列表循环" : "切换为单曲循环"}
-					title={loopMode === "one" ? "单曲循环" : "列表循环"}
-					class="px-2 py-0.5 rounded-full text-[11px] font-mono-lcd border transition shrink-0
-					{loopMode === 'one'
-						? 'border-[#4F9474] text-[#2E5E48] bg-[#4F9474]/15 font-semibold'
-						: 'border-[#36423C]/20 text-[#566860] hover:text-[#1F2D27]'}"
+					data-album-play-control
+					onclick={handlePrev}
+					aria-label="上一首"
+					class="w-7 h-7 rounded-full flex items-center justify-center text-[#36423C] hover:text-[#2E5E48] hover:bg-black/5 transition"
 				>
-					{loopMode === "one" ? "RPT1" : "ALL"}
+					<Icon icon="material-symbols:skip-previous-rounded" class="text-base" />
+				</button>
+				<button
+					type="button"
+					data-album-play-control
+					onclick={handlePlayToggle}
+					aria-label={resumePending ? "继续播放" : playing ? "暂停" : "播放"}
+					class="relative w-7 h-7 rounded-full flex items-center justify-center bg-[#4F9474] text-white hover:bg-[#3E7E60] transition shadow-xs"
+				>
+					{#if resumePending}
+						<span class="pointer-events-none absolute inset-0 rounded-full ring-2 ring-[#4F9474] animate-ping opacity-75"></span>
+					{/if}
+					<Icon
+						icon={playing
+							? "material-symbols:pause-rounded"
+							: "material-symbols:play-arrow-rounded"}
+						class="text-base"
+					/>
+				</button>
+				<button
+					type="button"
+					data-album-play-control
+					onclick={handleNext}
+					aria-label="下一首"
+					class="w-7 h-7 rounded-full flex items-center justify-center text-[#36423C] hover:text-[#2E5E48] hover:bg-black/5 transition"
+				>
+					<Icon icon="material-symbols:skip-next-rounded" class="text-base" />
 				</button>
 			</div>
+
+			<span class="text-[11px] font-mono-lcd text-[#566860] pr-1 shrink-0 tabular-nums">
+				{formatDuration(seeking ? seekPreviewTime : currentTime)}
+			</span>
 		</div>
 	</footer>
 
@@ -678,9 +696,9 @@ onDestroy(() => {
 
 <style>
 	.glass-card {
-		background: rgba(255, 255, 255, 0.78);
+		background: rgba(255, 255, 255, 0.76);
 		backdrop-filter: blur(12px);
-		border: 1px solid rgba(54, 66, 60, 0.14);
+		border: 1px solid rgba(54, 66, 60, 0.13);
 	}
 
 	.cta-pill {
