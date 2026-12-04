@@ -17,7 +17,7 @@ import {
 const presetTabs: { id: CameraPreset; label: string }[] = [
 	{ id: "overview", label: "全景" },
 	{ id: "cd", label: "CD机" },
-	{ id: "frame", label: "封面相框" },
+	{ id: "frame", label: "相框" },
 	{ id: "notebook", label: "歌词本" },
 	{ id: "monitor", label: "显示屏" },
 ];
@@ -378,24 +378,21 @@ onDestroy(() => {
 </script>
 
 <div class="relative w-screen h-screen overflow-hidden select-none">
-	<!-- Fullscreen 3D Desk Diorama Stage or WebGL Fallback -->
+	<!-- Fullscreen 3D Window-side Desk Diorama or WebGL Fallback -->
 	{#if webglFailed}
 		<div class="fixed inset-0 z-10 overflow-y-auto px-5 pt-24 pb-28 flex items-center justify-center">
-			<div
-				class="max-w-3xl w-full rounded-3xl p-6 md:p-8 backdrop-blur-md flex flex-col md:flex-row gap-6 items-center"
-				style="background: rgba(15, 26, 22, 0.78); border: 1px solid rgba(168, 213, 191, 0.3);"
-			>
+			<div class="glass-card max-w-3xl w-full rounded-3xl p-6 md:p-8 flex flex-col md:flex-row gap-6 items-center shadow-xl">
 				<img
 					src={album.cover}
 					alt="观山杯专辑封面"
-					class="w-56 h-56 md:w-64 md:h-64 rounded-2xl object-cover border border-[#5FA383]/50 shadow-2xl shrink-0"
+					class="w-56 h-56 md:w-64 md:h-64 rounded-2xl object-cover border border-[#36423C]/15 shadow-lg shrink-0"
 				/>
 				<div class="flex-1 min-w-0 w-full space-y-3">
 					<div>
-						<h1 class="font-serif-cn text-2xl font-bold text-[#EDF1EA] tracking-widest">
+						<h1 class="font-serif-cn text-2xl font-bold text-[#1F2D27] tracking-widest">
 							{album.title}
 						</h1>
-						<p class="text-xs text-[#A8D5BF] mt-0.5">
+						<p class="text-xs text-[#566860] mt-0.5">
 							{album.artist} 作品 · {album.vocal} 演唱
 						</p>
 					</div>
@@ -408,18 +405,18 @@ onDestroy(() => {
 									onclick={() => handleSelectTrack(idx)}
 									class="w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-sm transition
 									{idx === trackIndex
-										? 'bg-[#5FA383]/25 text-[#9FF2C8] font-semibold'
-										: 'text-[#EDF1EA]/80 hover:bg-white/5'}"
+										? 'bg-[#4F9474]/15 text-[#2E5E48] font-semibold'
+										: 'text-[#1F2D27]/85 hover:bg-black/5'}"
 								>
 									<span>0{track.no} · {track.title}</span>
-									<span class="font-mono-lcd text-xs opacity-70">
+									<span class="font-mono-lcd text-xs text-[#566860]">
 										{formatDuration(track.duration)}
 									</span>
 								</button>
 							</li>
 						{/each}
 					</ul>
-					<div class="max-h-36 overflow-y-auto text-xs leading-6 text-[#EDF1EA]/80 whitespace-pre-line border-l-2 border-[#5FA383]/50 pl-3">
+					<div class="max-h-36 overflow-y-auto text-xs leading-6 text-[#36423C] whitespace-pre-line border-l-2 border-[#4F9474]/50 pl-3">
 						{currentTrack.lyrics}
 					</div>
 				</div>
@@ -429,27 +426,19 @@ onDestroy(() => {
 		<div
 			bind:this={stageEl}
 			class="fixed inset-0 w-full h-full z-10"
-			aria-label="观山杯 3D 桌面布景，可拖拽调整视角，点击 CD 机、相框、歌词本、显示屏与观山杯进行互动"
+			aria-label="白色窗台床边 3D 桌面布景，可拖拽调整视角，点击 CD 机、相框、歌词本、显示屏与观山杯进行互动"
 		></div>
 	{/if}
 
 	<!-- Top Floating HUD -->
 	<header class="pointer-events-none fixed top-0 inset-x-0 z-30 px-4 md:px-8 pt-4 md:pt-5 flex flex-wrap items-start justify-between gap-3">
-		<!-- Top-left Brand & Album Credit -->
-		<div
-			class="pointer-events-auto rounded-2xl px-4 py-2.5 backdrop-blur-md"
-			style="background: rgba(15, 26, 22, 0.58); border: 1px solid rgba(168, 213, 191, 0.22);"
-		>
-			<div class="flex items-baseline gap-2.5">
-				<span class="text-sm md:text-base font-semibold tracking-wider text-[#EDF1EA]">
-					篝火边，冷饮摊
-				</span>
-				<span class="text-[11px] text-[#A8D5BF]/80">
-					寒火的个人博客
-				</span>
+		<!-- Top-left Minimal Brand Pill -->
+		<div class="pointer-events-auto glass-card rounded-2xl px-3.5 py-2 shadow-sm">
+			<div class="text-sm font-semibold tracking-wider text-[#1F2D27]">
+				篝火边，冷饮摊
 			</div>
-			<p class="text-[11px] text-[#9FF2C8]/85 mt-0.5 tracking-wider font-serif-cn">
-				《{album.title}》 · {album.artist} 作品 · {album.vocal} 演唱
+			<p class="text-[11px] text-[#3B785B] mt-0.5 tracking-wider font-serif-cn">
+				《{album.title}》 · {album.vocal}
 			</p>
 		</div>
 
@@ -458,8 +447,7 @@ onDestroy(() => {
 			{#if !webglFailed}
 				<nav
 					aria-label="桌面视角切换"
-					class="flex items-center gap-1 rounded-full p-1 backdrop-blur-md overflow-x-auto max-w-[calc(100vw-2rem)]"
-					style="background: rgba(15, 26, 22, 0.65); border: 1px solid rgba(168, 213, 191, 0.28);"
+					class="glass-card flex items-center gap-1 rounded-full p-1 shadow-sm overflow-x-auto max-w-[calc(100vw-2rem)]"
 				>
 					{#each presetTabs as tab}
 						<button
@@ -467,8 +455,8 @@ onDestroy(() => {
 							onclick={() => selectPreset(tab.id)}
 							class="px-2.5 md:px-3 py-1 rounded-full text-xs whitespace-nowrap transition
 							{preset === tab.id
-								? 'bg-[#5FA383] text-[#070C0A] font-semibold shadow-sm'
-								: 'text-[#EDF1EA]/80 hover:text-[#9FF2C8] hover:bg-white/5'}"
+								? 'bg-[#4F9474] text-white font-semibold shadow-sm'
+								: 'text-[#36423C] hover:text-[#2E5E48] hover:bg-black/5'}"
 						>
 							{tab.label}
 						</button>
@@ -479,14 +467,14 @@ onDestroy(() => {
 			<a
 				href="/blog/"
 				onclick={handleEnterBlog}
-				class="cta-pill group relative inline-flex items-center gap-2 px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-medium text-[#EDF1EA] transition-all duration-300 shrink-0 {introReady
+				class="cta-pill group relative inline-flex items-center gap-2 px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-semibold text-[#1F2D27] shadow-sm transition-all duration-300 shrink-0 {introReady
 					? 'cta-in'
 					: 'opacity-0'}"
 			>
 				<span class="cta-border" aria-hidden="true"></span>
 				<span class="relative z-10 flex items-center gap-1.5">
 					<span>进入博客</span>
-					<span class="inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
+					<span class="inline-block transition-transform duration-300 group-hover:translate-x-1 text-[#4F9474]">→</span>
 				</span>
 				<span class="cta-sheen" aria-hidden="true"></span>
 			</a>
@@ -497,56 +485,43 @@ onDestroy(() => {
 	{#if !webglFailed && preset !== "overview"}
 		<div class="pointer-events-none fixed bottom-[5.4rem] md:bottom-[4.8rem] inset-x-0 z-30 flex flex-col items-center gap-2 px-4">
 			{#if preset === "notebook"}
-				<div
-					class="pointer-events-auto flex items-center gap-2 rounded-full px-3.5 py-1.5 backdrop-blur-md text-xs"
-					style="background: rgba(15, 26, 22, 0.78); border: 1px solid rgba(168, 213, 191, 0.35);"
-				>
+				<div class="pointer-events-auto glass-card flex items-center gap-2 rounded-full px-3.5 py-1.5 shadow-md text-xs">
 					<button
 						type="button"
 						onclick={() => turnNotebookPage(-1)}
 						disabled={notebookPage <= 0}
-						class="px-2 py-0.5 rounded-full hover:bg-white/10 disabled:opacity-35 text-[#EDF1EA] transition"
+						class="px-2 py-0.5 rounded-full hover:bg-black/5 disabled:opacity-35 text-[#1F2D27] transition"
 					>
 						← 上一页
 					</button>
-					<span class="font-mono-lcd text-[#9FF2C8] px-1">
+					<span class="font-mono-lcd text-[#3B785B] font-semibold px-1">
 						{notebookPage + 1} / {notebookTotalPages}
 					</span>
 					<button
 						type="button"
 						onclick={() => turnNotebookPage(1)}
 						disabled={notebookPage >= notebookTotalPages - 1}
-						class="px-2 py-0.5 rounded-full hover:bg-white/10 disabled:opacity-35 text-[#EDF1EA] transition"
+						class="px-2 py-0.5 rounded-full hover:bg-black/5 disabled:opacity-35 text-[#1F2D27] transition"
 					>
 						下一页 →
 					</button>
-					<span class="w-px h-3.5 bg-[#A8D5BF]/25"></span>
+					<span class="w-px h-3.5 bg-[#36423C]/15"></span>
 					<button
 						type="button"
 						onclick={() => (fullLyricsModalOpen = !fullLyricsModalOpen)}
-						class="px-2 py-0.5 rounded-full text-[#9FF2C8] hover:bg-[#5FA383]/25 transition"
+						class="px-2 py-0.5 rounded-full text-[#2E5E48] font-medium hover:bg-[#4F9474]/15 transition"
 					>
 						{fullLyricsModalOpen ? "收起文本歌词" : "展开完整文本歌词"}
 					</button>
-				</div>
-			{:else if preset === "frame"}
-				<div
-					class="pointer-events-auto flex items-center gap-3 rounded-full px-4 py-1.5 backdrop-blur-md text-xs text-[#EDF1EA]"
-					style="background: rgba(15, 26, 22, 0.78); border: 1px solid rgba(168, 213, 191, 0.35);"
-				>
-					<span class="font-serif-cn text-[#9FF2C8]">
-						《{album.title}》 · {album.artist} 作品 · {album.vocal} 演唱 · {album.tracks.length} 首曲目
-					</span>
 				</div>
 			{/if}
 
 			<button
 				type="button"
 				onclick={() => selectPreset("overview")}
-				class="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] text-[#EDF1EA]/85 hover:text-[#9FF2C8] backdrop-blur-md transition"
-				style="background: rgba(15, 26, 22, 0.72); border: 1px solid rgba(168, 213, 191, 0.28);"
+				class="pointer-events-auto glass-card inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] text-[#1F2D27] hover:text-[#2E5E48] shadow-sm transition"
 			>
-				<Icon icon="material-symbols:zoom-out-map-rounded" class="text-sm text-[#5FA383]" />
+				<Icon icon="material-symbols:zoom-out-map-rounded" class="text-sm text-[#4F9474]" />
 				<span>返回全景 (Esc)</span>
 			</button>
 		</div>
@@ -554,17 +529,14 @@ onDestroy(() => {
 
 	<!-- Optional Full-Text Lyrics Sheet for Notebook Reading -->
 	{#if fullLyricsModalOpen}
-		<div class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
-			<div
-				class="max-w-lg w-full rounded-3xl p-6 backdrop-blur-xl shadow-2xl"
-				style="background: rgba(15, 26, 22, 0.92); border: 1px solid rgba(168, 213, 191, 0.35);"
-			>
+		<div class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#1F2D27]/25 backdrop-blur-xs">
+			<div class="max-w-lg w-full rounded-3xl p-6 bg-white/95 backdrop-blur-xl border border-[#36423C]/15 shadow-2xl">
 				<div class="flex items-center justify-between mb-3">
 					<div>
-						<h2 class="font-serif-cn text-lg font-semibold text-[#EDF1EA]">
+						<h2 class="font-serif-cn text-lg font-semibold text-[#1F2D27]">
 							Track.{currentTrack.no} {currentTrack.title}
 						</h2>
-						<p class="text-[11px] text-[#A8D5BF]">
+						<p class="text-[11px] text-[#566860]">
 							{album.title} · {album.vocal}
 						</p>
 					</div>
@@ -572,12 +544,12 @@ onDestroy(() => {
 						type="button"
 						onclick={() => (fullLyricsModalOpen = false)}
 						aria-label="关闭完整歌词"
-						class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 text-[#EDF1EA]/80"
+						class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/5 text-[#566860]"
 					>
 						<Icon icon="material-symbols:close-rounded" class="text-lg" />
 					</button>
 				</div>
-				<div class="max-h-[55vh] overflow-y-auto pr-2 font-serif-cn text-sm leading-7 text-[#EDF1EA]/90 whitespace-pre-line border-l-2 border-[#5FA383]/60 pl-4 select-text">
+				<div class="max-h-[55vh] overflow-y-auto pr-2 font-serif-cn text-sm leading-7 text-[#1F2D27]/90 whitespace-pre-line border-l-2 border-[#4F9474]/60 pl-4 select-text">
 					{currentTrack.lyrics}
 				</div>
 			</div>
@@ -586,10 +558,7 @@ onDestroy(() => {
 
 	<!-- Bottom Slim Playback Control Bar -->
 	<footer class="pointer-events-none fixed bottom-3 md:bottom-4 inset-x-0 z-30 px-3 md:px-6 flex justify-center">
-		<div
-			class="pointer-events-auto w-full max-w-[980px] rounded-2xl md:rounded-full px-3.5 md:px-4 py-2 backdrop-blur-md flex flex-col md:flex-row items-center gap-2 md:gap-3 shadow-2xl"
-			style="background: rgba(15, 26, 22, 0.74); border: 1px solid rgba(168, 213, 191, 0.3);"
-		>
+		<div class="pointer-events-auto glass-card w-full max-w-[980px] rounded-2xl md:rounded-full px-3.5 md:px-4 py-2 flex flex-col md:flex-row items-center gap-2 md:gap-3 shadow-lg">
 			<!-- Desktop 5-track quick selector -->
 			<div class="hidden md:flex items-center gap-1 shrink-0">
 				{#each album.tracks as track, idx}
@@ -600,15 +569,15 @@ onDestroy(() => {
 						onclick={() => handleSelectTrack(idx)}
 						class="px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition
 						{active
-							? 'bg-[#5FA383]/25 text-[#9FF2C8] border border-[#5FA383]/60 font-medium'
-							: 'text-[#EDF1EA]/75 hover:text-[#EDF1EA] hover:bg-white/5 border border-transparent'}"
+							? 'bg-[#4F9474]/18 text-[#2E5E48] border border-[#4F9474]/50 font-semibold'
+							: 'text-[#36423C] hover:text-[#1F2D27] hover:bg-black/5 border border-transparent'}"
 					>
 						{track.no.toString().padStart(2, "0")} {track.title}
 					</button>
 				{/each}
 			</div>
 
-			<div class="hidden md:block w-px h-5 bg-[#A8D5BF]/20 shrink-0"></div>
+			<div class="hidden md:block w-px h-5 bg-[#36423C]/12 shrink-0"></div>
 
 			<!-- Transport + Progress + Loop -->
 			<div class="w-full flex items-center gap-2.5 min-w-0">
@@ -618,7 +587,7 @@ onDestroy(() => {
 						data-album-play-control
 						onclick={handlePrev}
 						aria-label="上一首"
-						class="w-7 h-7 rounded-full flex items-center justify-center text-[#EDF1EA]/85 hover:text-[#9FF2C8] hover:bg-white/10 transition"
+						class="w-7 h-7 rounded-full flex items-center justify-center text-[#36423C] hover:text-[#2E5E48] hover:bg-black/5 transition"
 					>
 						<Icon icon="material-symbols:skip-previous-rounded" class="text-lg" />
 					</button>
@@ -627,10 +596,10 @@ onDestroy(() => {
 						data-album-play-control
 						onclick={handlePlayToggle}
 						aria-label={resumePending ? "继续播放" : playing ? "暂停" : "播放"}
-						class="relative w-8 h-8 rounded-full flex items-center justify-center bg-[#5FA383] text-[#070C0A] hover:bg-[#9FF2C8] transition shadow"
+						class="relative w-8 h-8 rounded-full flex items-center justify-center bg-[#4F9474] text-white hover:bg-[#3E7E60] transition shadow-sm"
 					>
 						{#if resumePending}
-							<span class="pointer-events-none absolute inset-0 rounded-full ring-2 ring-[#9FF2C8] animate-ping opacity-75"></span>
+							<span class="pointer-events-none absolute inset-0 rounded-full ring-2 ring-[#4F9474] animate-ping opacity-75"></span>
 						{/if}
 						<Icon
 							icon={playing
@@ -644,23 +613,23 @@ onDestroy(() => {
 						data-album-play-control
 						onclick={handleNext}
 						aria-label="下一首"
-						class="w-7 h-7 rounded-full flex items-center justify-center text-[#EDF1EA]/85 hover:text-[#9FF2C8] hover:bg-white/10 transition"
+						class="w-7 h-7 rounded-full flex items-center justify-center text-[#36423C] hover:text-[#2E5E48] hover:bg-black/5 transition"
 					>
 						<Icon icon="material-symbols:skip-next-rounded" class="text-lg" />
 					</button>
 				</div>
 
 				<!-- Mobile current track label -->
-				<span class="md:hidden text-xs font-medium text-[#9FF2C8] truncate max-w-[4.5rem] shrink-0">
+				<span class="md:hidden text-xs font-semibold text-[#2E5E48] truncate max-w-[4.5rem] shrink-0">
 					{currentTrack.title}
 				</span>
 
 				<!-- Seekable Progress Bar -->
 				<div class="flex-1 flex items-center gap-2 min-w-0">
 					<div class="relative flex-1 h-4 flex items-center">
-						<div class="w-full h-1.5 rounded-full bg-[#EDF1EA]/15 overflow-hidden">
+						<div class="w-full h-1.5 rounded-full bg-[#36423C]/12 overflow-hidden">
 							<div
-								class="h-full rounded-full bg-[#5FA383] transition-[width] duration-75"
+								class="h-full rounded-full bg-[#4F9474] transition-[width] duration-75"
 								style={`width: ${progressPct}%;`}
 							></div>
 						</div>
@@ -676,7 +645,7 @@ onDestroy(() => {
 							class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
 						/>
 					</div>
-					<span class="text-[11px] font-mono-lcd text-[#A8D5BF] shrink-0 tabular-nums">
+					<span class="text-[11px] font-mono-lcd text-[#566860] shrink-0 tabular-nums">
 						{formatDuration(seeking ? seekPreviewTime : currentTime)} / {formatDuration(duration)}
 					</span>
 				</div>
@@ -689,8 +658,8 @@ onDestroy(() => {
 					title={loopMode === "one" ? "单曲循环" : "列表循环"}
 					class="px-2 py-0.5 rounded-full text-[11px] font-mono-lcd border transition shrink-0
 					{loopMode === 'one'
-						? 'border-[#9FF2C8]/70 text-[#9FF2C8] bg-[#5FA383]/25'
-						: 'border-[#A8D5BF]/30 text-[#EDF1EA]/75 hover:text-[#9FF2C8]'}"
+						? 'border-[#4F9474] text-[#2E5E48] bg-[#4F9474]/15 font-semibold'
+						: 'border-[#36423C]/20 text-[#566860] hover:text-[#1F2D27]'}"
 				>
 					{loopMode === "one" ? "RPT1" : "ALL"}
 				</button>
@@ -700,7 +669,7 @@ onDestroy(() => {
 
 	<!-- Mist-White Upward Curtain Transition on Enter Blog -->
 	<div
-		class="fixed inset-0 z-50 bg-[#EDF1EA] pointer-events-none transition-transform duration-500 ease-in-out {exiting
+		class="fixed inset-0 z-50 bg-[#F4F7F5] pointer-events-none transition-transform duration-500 ease-in-out {exiting
 			? 'translate-y-0'
 			: 'translate-y-full'}"
 		aria-hidden="true"
@@ -708,8 +677,14 @@ onDestroy(() => {
 </div>
 
 <style>
+	.glass-card {
+		background: rgba(255, 255, 255, 0.78);
+		backdrop-filter: blur(12px);
+		border: 1px solid rgba(54, 66, 60, 0.14);
+	}
+
 	.cta-pill {
-		background: rgba(15, 26, 22, 0.65);
+		background: rgba(255, 255, 255, 0.84);
 		backdrop-filter: blur(10px);
 		overflow: hidden;
 	}
@@ -728,7 +703,7 @@ onDestroy(() => {
 	}
 	.cta-pill:hover {
 		transform: translateY(-2px);
-		box-shadow: 0 0 24px rgba(95, 163, 131, 0.45);
+		box-shadow: 0 6px 20px rgba(79, 148, 116, 0.25);
 	}
 	.cta-border {
 		position: absolute;
@@ -737,11 +712,11 @@ onDestroy(() => {
 		border-radius: 9999px;
 		background: conic-gradient(
 			from var(--cta-angle, 0deg),
-			#5fa383,
-			#9ff2c8,
+			#4f9474,
+			#a8d5bf,
 			transparent 45%,
-			#5fa383 80%,
-			#9ff2c8
+			#4f9474 80%,
+			#a8d5bf
 		);
 		-webkit-mask:
 			linear-gradient(#fff 0 0) content-box,
@@ -766,7 +741,7 @@ onDestroy(() => {
 		background: linear-gradient(
 			110deg,
 			transparent 30%,
-			rgba(237, 241, 234, 0.35) 50%,
+			rgba(255, 255, 255, 0.65) 50%,
 			transparent 70%
 		);
 		transform: translateX(-120%);
