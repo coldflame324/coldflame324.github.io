@@ -1,12 +1,12 @@
 <script lang="ts">
 import Icon from "@iconify/svelte";
 import { onDestroy, onMount } from "svelte";
-import CdStage from "@/components/album/CdStage.svelte";
 import {
-	type ParticleEngine,
-	createLandingParticles,
-} from "@/components/landing/LandingParticles";
-import MountainPins from "@/components/landing/MountainPins.svelte";
+	type CameraPreset,
+	type DeskSceneHandle,
+	type HitTarget,
+	createDeskScene,
+} from "@/components/album/scene";
 import { album } from "@/data/album";
 import {
 	type LoopMode,
@@ -14,42 +14,37 @@ import {
 	getAlbumPlayer,
 } from "@/scripts/album-player";
 
-const chibiCover = "/album/guanshanbei/cover-chibi.webp";
-const titleChars = ["观", "山", "杯"];
+const presetTabs: { id: CameraPreset; label: string }[] = [
+	{ id: "overview", label: "全景" },
+	{ id: "cd", label: "CD机" },
+	{ id: "frame", label: "封面相框" },
+	{ id: "notebook", label: "歌词本" },
+	{ id: "monitor", label: "显示屏" },
+];
 
+let stageEl: HTMLDivElement | undefined;
+let sceneHandle: DeskSceneHandle | null = null;
 let player: ReturnType<typeof getAlbumPlayer> | null = null;
-let particleEngine: ParticleEngine | null = null;
-let particleCanvas: HTMLCanvasElement | undefined;
 
 let introReady = $state(false);
 let exiting = $state(false);
+let webglFailed = $state(false);
 
+let preset = $state<CameraPreset>("overview");
 let trackIndex = $state(0);
 let playing = $state(false);
 let resumePending = $state(false);
 let currentTime = $state(0);
 let duration = $state(album.tracks[0]?.duration ?? 192);
 let loopMode = $state<LoopMode>("all");
+let lidOpen = $state(false);
 
-// Lyric marquee state (gentle cycling while playing, not time-synced)
+let notebookPage = $state(0);
+let notebookTotalPages = $state(1);
+let fullLyricsModalOpen = $state(false);
+
 let lyricLineIndex = $state(0);
-let lyricFading = $state(false);
-
-// Pointer parallax + cursor glow
-let pointerFine = $state(false);
-let cursorX = $state(-400);
-let cursorY = $state(-400);
-let normX = 0;
-let normY = 0;
-let smoothX = $state(0);
-let smoothY = $state(0);
-let haloScale = $state(1);
-let haloBrightness = $state(0.65);
-
-let unsubs: (() => void)[] = [];
 let lyricInterval: ReturnType<typeof setInterval> | null = null;
-let animRaf = 0;
-let freqBuf: Uint8Array<ArrayBuffer> | null = null;
 let seeking = false;
 let seekPreviewTime = 0;
 
@@ -60,12 +55,18 @@ const lyricLines = $derived(
 		.map((l) => l.trim())
 		.filter((l) => l.length > 0),
 );
-const activeLyric = $derived(
+const activeLyricLine = $derived(
 	lyricLines[lyricLineIndex % Math.max(1, lyricLines.length)] ?? "",
 );
 const progressPct = $derived(
 	duration > 0
-		? Math.min(100, Math.max(0, ((seeking ? seekPreviewTime : currentTime) / duration) * 100))
+		? Math.min(
+				100,
+				Math.max(
+					0,
+					((seeking ? seekPreviewTime : currentTime) / duration) * 100,
+				),
+			)
 		: 0,
 );
 
@@ -80,33 +81,93 @@ function syncFromPlayer() {
 		currentTime = player.getTime();
 	}
 	duration = player.getDuration();
+	if (playing && lidOpen) {
+		lidOpen = false;
+		sceneHandle?.setLidOpen(false);
+	}
 	if (prevTrack !== trackIndex) {
 		lyricLineIndex = 0;
+		notebookPage = 0;
+		sceneHandle?.setNotebookPage(0);
 	}
+}
+
+function playPentatonicChime() {
+	try {
+		const Ctor =
+			window.AudioContext ||
+			(window as unknown as { webkitAudioContext?: typeof AudioContext })
+				.webkitAudioContext;
+		if (!Ctor) return;
+		const ctx = new Ctor();
+		const notes = [523.25, 659.25, 783.99, 1046.5];
+		const freq = notes[Math.floor(Math.random() * notes.length)];
+		const osc = ctx.createOscillator();
+		const gain = ctx.createGain();
+		osc.type = "sine";
+		osc.frequency.setValueAtTime(freq, ctx.currentTime);
+		gain.gain.setValueAtTime(0.08, ctx.currentTime);
+		gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+		osc.connect(gain);
+		gain.connect(ctx.destination);
+		osc.start();
+		osc.stop(ctx.currentTime + 0.72);
+		setTimeout(() => void ctx.close(), 800);
+	} catch {
+		// ignore audio chime errors
+	}
+}
+
+function handleToggleLid() {
+	if (!player) return;
+	player.playClickSfx("eject");
+	lidOpen = !lidOpen;
+	sceneHandle?.setLidOpen(lidOpen);
+	if (lidOpen && player.playing) {
+		player.pause();
+	}
+}
+
+function handlePlayToggle() {
+	if (!player) return;
+	player.playClickSfx("button");
+	if (!player.playing && lidOpen) {
+		lidOpen = false;
+		sceneHandle?.setLidOpen(false);
+	}
+	player.toggle();
 }
 
 function handleSelectTrack(idx: number) {
 	if (!player) return;
 	player.playClickSfx("button");
+	if (lidOpen) {
+		lidOpen = false;
+		sceneHandle?.setLidOpen(false);
+	}
 	lyricLineIndex = 0;
+	notebookPage = 0;
+	sceneHandle?.setNotebookPage(0);
 	player.play(idx);
-}
-
-function handleTogglePlay() {
-	if (!player) return;
-	player.playClickSfx("button");
-	player.toggle();
 }
 
 function handlePrev() {
 	if (!player) return;
 	player.playClickSfx("button");
+	if (lidOpen) {
+		lidOpen = false;
+		sceneHandle?.setLidOpen(false);
+	}
 	player.prev();
 }
 
 function handleNext() {
 	if (!player) return;
 	player.playClickSfx("button");
+	if (lidOpen) {
+		lidOpen = false;
+		sceneHandle?.setLidOpen(false);
+	}
 	player.next();
 }
 
@@ -130,6 +191,72 @@ function handleSeekCommit(e: Event) {
 	player?.seek(targetTime);
 }
 
+function selectPreset(next: CameraPreset) {
+	preset = next;
+	sceneHandle?.setPreset(next);
+}
+
+function turnNotebookPage(delta: number) {
+	const next = Math.max(
+		0,
+		Math.min(notebookTotalPages - 1, notebookPage + delta),
+	);
+	notebookPage = next;
+	sceneHandle?.setNotebookPage(next);
+	player?.playClickSfx("button");
+}
+
+function handleHit(target: HitTarget) {
+	switch (target) {
+		case "btn-eject":
+			sceneHandle?.triggerButtonPress("btn-eject");
+			handleToggleLid();
+			break;
+		case "btn-prev":
+			sceneHandle?.triggerButtonPress("btn-prev");
+			handlePrev();
+			break;
+		case "btn-play":
+			sceneHandle?.triggerButtonPress("btn-play");
+			handlePlayToggle();
+			break;
+		case "btn-next":
+			sceneHandle?.triggerButtonPress("btn-next");
+			handleNext();
+			break;
+		case "btn-loop":
+			sceneHandle?.triggerButtonPress("btn-loop");
+			handleToggleLoop();
+			break;
+		case "lid":
+			handleToggleLid();
+			break;
+		case "disc":
+			handlePlayToggle();
+			break;
+		case "prop-frame":
+			selectPreset(preset === "frame" ? "overview" : "frame");
+			break;
+		case "prop-notebook":
+			selectPreset(preset === "notebook" ? "overview" : "notebook");
+			break;
+		case "prop-monitor":
+			selectPreset(preset === "monitor" ? "overview" : "monitor");
+			break;
+		case "prop-cup":
+			sceneHandle?.triggerCupPulse();
+			playPentatonicChime();
+			handleNext();
+			break;
+	}
+}
+
+function handleVolumeDrag(delta: number) {
+	if (!player) return;
+	player.setVolume(player.volume + delta);
+	sceneHandle?.showVolumeHud(player.volume);
+}
+
 function handleEnterBlog(e: MouseEvent) {
 	if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
 		player?.saveSession();
@@ -144,19 +271,10 @@ function handleEnterBlog(e: MouseEvent) {
 	}, 550);
 }
 
-function handleStagePointerDown(e: PointerEvent) {
-	const target = e.target as HTMLElement | null;
-	if (
-		target?.closest(
-			"button, a, input, [data-album-play-control], canvas.three-stage",
-		)
-	) {
-		return;
-	}
-	particleEngine?.burst(e.clientX, e.clientY);
-}
+let unsubs: (() => void)[] = [];
+let resizeObserver: ResizeObserver | null = null;
 
-onMount(() => {
+onMount(async () => {
 	player = getAlbumPlayer();
 	unsubs.push(
 		player.on("state", syncFromPlayer),
@@ -170,7 +288,6 @@ onMount(() => {
 	);
 	syncFromPlayer();
 
-	// Fade out intro veil and start intro choreography
 	const veil = document.getElementById("intro-veil");
 	if (veil) {
 		veil.style.opacity = "0";
@@ -182,73 +299,70 @@ onMount(() => {
 		introReady = true;
 	});
 
-	if (particleCanvas) {
-		particleEngine = createLandingParticles(particleCanvas);
-	}
-
-	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	pointerFine =
-		!reduced && window.matchMedia("(pointer: fine)").matches;
-
-	const onPointerMove = (e: PointerEvent) => {
-		if (!pointerFine) return;
-		normX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-		normY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-		cursorX = e.clientX;
-		cursorY = e.clientY;
-	};
-	window.addEventListener("pointermove", onPointerMove, { passive: true });
-
-	// Gentle lyric line rotation every 3.6s while playing
 	lyricInterval = setInterval(() => {
 		if (!player?.playing || lyricLines.length <= 1) return;
-		lyricFading = true;
-		setTimeout(() => {
-			lyricLineIndex = (lyricLineIndex + 1) % lyricLines.length;
-			lyricFading = false;
-		}, 260);
+		lyricLineIndex = (lyricLineIndex + 1) % lyricLines.length;
 	}, 3600);
 
-	// Parallax + audio RMS halo loop
-	let t0 = performance.now();
-	const loop = (now: number) => {
-		animRaf = requestAnimationFrame(loop);
-		if (document.hidden) return;
-
-		if (pointerFine) {
-			smoothX += (normX - smoothX) * 0.08;
-			smoothY += (normY - smoothY) * 0.08;
-		}
-
-		let rms = 0;
-		const analyser = player?.getAnalyser() ?? null;
-		if (analyser && player?.playing) {
-			if (!freqBuf || freqBuf.length !== analyser.frequencyBinCount) {
-				freqBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+	const onKeyDown = (e: KeyboardEvent) => {
+		if (e.key === "Escape") {
+			if (fullLyricsModalOpen) {
+				fullLyricsModalOpen = false;
+			} else if (preset !== "overview") {
+				selectPreset("overview");
 			}
-			analyser.getByteFrequencyData(freqBuf);
-			let sum = 0;
-			const len = Math.min(20, freqBuf.length);
-			for (let i = 0; i < len; i++) {
-				const v = freqBuf[i] / 255;
-				sum += v * v;
-			}
-			rms = Math.sqrt(sum / Math.max(1, len));
-		} else {
-			const sec = (now - t0) / 1000;
-			rms = (Math.sin(sec * 1.4) + 1) * 0.14;
 		}
-
-		if (!reduced) {
-			haloScale = 1 + rms * 0.22;
-			haloBrightness = 0.55 + rms * 0.45;
-		}
-		particleEngine?.setRms(rms, Boolean(player?.playing));
 	};
-	animRaf = requestAnimationFrame(loop);
+	window.addEventListener("keydown", onKeyDown);
+
+	if (stageEl) {
+		if (typeof WebGL2RenderingContext === "undefined") {
+			webglFailed = true;
+		} else {
+			try {
+				sceneHandle = await createDeskScene(
+					stageEl,
+					{ discUrl: album.disc, coverUrl: album.cover },
+					{
+						onHit: handleHit,
+						onVolumeDrag: handleVolumeDrag,
+						onPresetChange: (next) => {
+							preset = next;
+						},
+						onNotebookPageChange: (p, total) => {
+							notebookPage = p;
+							notebookTotalPages = total;
+						},
+						getState: () => ({
+							playing: player?.playing ?? false,
+							trackNo: player?.currentTrack?.no ?? 1,
+							trackTitle: player?.currentTrack?.title ?? album.title,
+							vocal: album.vocal,
+							albumTitle: album.title,
+							time: player?.getTime() ?? 0,
+							duration: player?.getDuration() ?? 192,
+							volume: player?.volume ?? 0.7,
+							loop: player?.loop ?? "all",
+							analyser: player?.getAnalyser() ?? null,
+							tracks: album.tracks,
+							activeLyricLine,
+							currentLyrics: currentTrack.lyrics,
+						}),
+					},
+				);
+				notebookTotalPages = sceneHandle.getNotebookPageCount();
+				resizeObserver = new ResizeObserver(() => {
+					sceneHandle?.resize();
+				});
+				resizeObserver.observe(stageEl);
+			} catch {
+				webglFailed = true;
+			}
+		}
+	}
 
 	return () => {
-		window.removeEventListener("pointermove", onPointerMove);
+		window.removeEventListener("keydown", onKeyDown);
 	};
 });
 
@@ -256,212 +370,264 @@ onDestroy(() => {
 	for (const off of unsubs) off();
 	unsubs = [];
 	if (lyricInterval) clearInterval(lyricInterval);
-	cancelAnimationFrame(animRaf);
-	particleEngine?.destroy();
-	particleEngine = null;
+	resizeObserver?.disconnect();
+	resizeObserver = null;
+	sceneHandle?.dispose();
+	sceneHandle = null;
 });
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div
-	onpointerdown={handleStagePointerDown}
-	class="relative min-h-screen w-full flex flex-col justify-between overflow-hidden"
->
-	<!-- Fullscreen Snow-dust / Mist Particle Canvas -->
-	<canvas
-		bind:this={particleCanvas}
-		class="pointer-events-none fixed inset-0 z-10"
-		aria-hidden="true"
-	></canvas>
-
-	<!-- Custom Cursor Emerald Glow (pointer: fine only) -->
-	{#if pointerFine}
+<div class="relative w-screen h-screen overflow-hidden select-none">
+	<!-- Fullscreen 3D Desk Diorama Stage or WebGL Fallback -->
+	{#if webglFailed}
+		<div class="fixed inset-0 z-10 overflow-y-auto px-5 pt-24 pb-28 flex items-center justify-center">
+			<div
+				class="max-w-3xl w-full rounded-3xl p-6 md:p-8 backdrop-blur-md flex flex-col md:flex-row gap-6 items-center"
+				style="background: rgba(15, 26, 22, 0.78); border: 1px solid rgba(168, 213, 191, 0.3);"
+			>
+				<img
+					src={album.cover}
+					alt="观山杯专辑封面"
+					class="w-56 h-56 md:w-64 md:h-64 rounded-2xl object-cover border border-[#5FA383]/50 shadow-2xl shrink-0"
+				/>
+				<div class="flex-1 min-w-0 w-full space-y-3">
+					<div>
+						<h1 class="font-serif-cn text-2xl font-bold text-[#EDF1EA] tracking-widest">
+							{album.title}
+						</h1>
+						<p class="text-xs text-[#A8D5BF] mt-0.5">
+							{album.artist} 作品 · {album.vocal} 演唱
+						</p>
+					</div>
+					<ul class="space-y-1">
+						{#each album.tracks as track, idx}
+							<li>
+								<button
+									type="button"
+									data-album-play-control
+									onclick={() => handleSelectTrack(idx)}
+									class="w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-sm transition
+									{idx === trackIndex
+										? 'bg-[#5FA383]/25 text-[#9FF2C8] font-semibold'
+										: 'text-[#EDF1EA]/80 hover:bg-white/5'}"
+								>
+									<span>0{track.no} · {track.title}</span>
+									<span class="font-mono-lcd text-xs opacity-70">
+										{formatDuration(track.duration)}
+									</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+					<div class="max-h-36 overflow-y-auto text-xs leading-6 text-[#EDF1EA]/80 whitespace-pre-line border-l-2 border-[#5FA383]/50 pl-3">
+						{currentTrack.lyrics}
+					</div>
+				</div>
+			</div>
+		</div>
+	{:else}
 		<div
-			class="cursor-glow pointer-events-none fixed z-20 rounded-full"
-			style={`transform: translate3d(${cursorX - 160}px, ${cursorY - 160}px, 0);`}
-			aria-hidden="true"
+			bind:this={stageEl}
+			class="fixed inset-0 w-full h-full z-10"
+			aria-label="观山杯 3D 桌面布景，可拖拽调整视角，点击 CD 机、相框、歌词本、显示屏与观山杯进行互动"
 		></div>
 	{/if}
 
-	<!-- Background Light Streaks SVG (cover scratch-light motif) -->
-	<svg
-		viewBox="0 0 1440 900"
-		preserveAspectRatio="xMidYMid slice"
-		class="pointer-events-none fixed inset-0 w-full h-full z-0"
-		style={`transform: translate3d(${(smoothX * -6).toFixed(1)}px, ${(smoothY * -6).toFixed(1)}px, 0);`}
-		aria-hidden="true"
-	>
-		<g
-			fill="none"
-			stroke="rgba(220,240,230,0.7)"
-			stroke-linecap="round"
-			class="streaks-group {introReady ? 'streaks-in' : ''}"
+	<!-- Top Floating HUD -->
+	<header class="pointer-events-none fixed top-0 inset-x-0 z-30 px-4 md:px-8 pt-4 md:pt-5 flex flex-wrap items-start justify-between gap-3">
+		<!-- Top-left Brand & Album Credit -->
+		<div
+			class="pointer-events-auto rounded-2xl px-4 py-2.5 backdrop-blur-md"
+			style="background: rgba(15, 26, 22, 0.58); border: 1px solid rgba(168, 213, 191, 0.22);"
 		>
-			<path d="M 110,-20 Q 340,210 260,520" stroke-width="1.4" opacity="0.48" />
-			<path d="M 290,-30 Q 430,190 610,430" stroke-width="1.1" opacity="0.36" />
-			<path d="M 520,20 Q 310,270 150,490" stroke-width="1.3" opacity="0.42" />
-			<path d="M 790,-10 Q 980,220 1240,390" stroke-width="1.1" opacity="0.32" />
-			<path d="M 1340,40 Q 1080,290 920,560" stroke-width="1.4" opacity="0.4" />
-			<path d="M 60,420 Q 380,530 680,460" stroke-width="1.0" opacity="0.3" />
-			<path d="M 880,120 Q 740,380 510,640" stroke-width="1.0" opacity="0.28" />
-		</g>
-	</svg>
-
-	<!-- Left & Right Vertical Bars (Desktop, echoing back cover) -->
-	<aside
-		class="hidden md:flex fixed left-0 top-0 h-[58vh] w-[56px] z-20 flex-col items-center pt-8 pointer-events-none vertical-bar-left"
-		aria-hidden="true"
-	>
-		<span class="font-serif-cn text-[18px] tracking-[0.45em] text-[#EDF1EA]/90 vertical-text">
-			观山杯
-		</span>
-	</aside>
-
-	<aside
-		class="hidden md:flex fixed right-0 bottom-0 h-[54vh] w-[56px] z-20 flex-col items-center justify-end pb-8 pointer-events-none vertical-bar-right"
-		aria-hidden="true"
-	>
-		<span class="font-serif-cn text-[17px] tracking-[0.45em] text-[#EDF1EA]/90 vertical-text">
-			诗岸演唱
-		</span>
-	</aside>
-
-	<!-- Top Bar -->
-	<header class="relative z-30 w-full max-w-[1280px] mx-auto px-5 md:px-20 pt-5 md:pt-7 flex items-center justify-between">
-		<div class="flex flex-col">
-			<span class="text-sm md:text-base font-medium tracking-wider text-[#EDF1EA]">
-				篝火边，冷饮摊
-			</span>
-			<span class="text-[11px] text-[#A8D5BF]/80 tracking-wide">
-				寒火的个人博客
-			</span>
+			<div class="flex items-baseline gap-2.5">
+				<span class="text-sm md:text-base font-semibold tracking-wider text-[#EDF1EA]">
+					篝火边，冷饮摊
+				</span>
+				<span class="text-[11px] text-[#A8D5BF]/80">
+					寒火的个人博客
+				</span>
+			</div>
+			<p class="text-[11px] text-[#9FF2C8]/85 mt-0.5 tracking-wider font-serif-cn">
+				《{album.title}》 · {album.artist} 作品 · {album.vocal} 演唱
+			</p>
 		</div>
 
-		<a
-			href="/blog/"
-			onclick={handleEnterBlog}
-			class="cta-pill group relative inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium text-[#EDF1EA] transition-all duration-300 {introReady
-				? 'cta-in'
-				: 'opacity-0'}"
-		>
-			<span class="cta-border" aria-hidden="true"></span>
-			<span class="relative z-10 flex items-center gap-2">
-				<span>进入博客</span>
-				<span class="inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
-			</span>
-			<span class="cta-sheen" aria-hidden="true"></span>
-		</a>
+		<!-- Top-right: View Presets + Enter Blog CTA -->
+		<div class="pointer-events-auto flex flex-wrap items-center justify-end gap-2.5 max-w-full">
+			{#if !webglFailed}
+				<nav
+					aria-label="桌面视角切换"
+					class="flex items-center gap-1 rounded-full p-1 backdrop-blur-md overflow-x-auto max-w-[calc(100vw-2rem)]"
+					style="background: rgba(15, 26, 22, 0.65); border: 1px solid rgba(168, 213, 191, 0.28);"
+				>
+					{#each presetTabs as tab}
+						<button
+							type="button"
+							onclick={() => selectPreset(tab.id)}
+							class="px-2.5 md:px-3 py-1 rounded-full text-xs whitespace-nowrap transition
+							{preset === tab.id
+								? 'bg-[#5FA383] text-[#070C0A] font-semibold shadow-sm'
+								: 'text-[#EDF1EA]/80 hover:text-[#9FF2C8] hover:bg-white/5'}"
+						>
+							{tab.label}
+						</button>
+					{/each}
+				</nav>
+			{/if}
+
+			<a
+				href="/blog/"
+				onclick={handleEnterBlog}
+				class="cta-pill group relative inline-flex items-center gap-2 px-4 md:px-5 py-2 rounded-full text-xs md:text-sm font-medium text-[#EDF1EA] transition-all duration-300 shrink-0 {introReady
+					? 'cta-in'
+					: 'opacity-0'}"
+			>
+				<span class="cta-border" aria-hidden="true"></span>
+				<span class="relative z-10 flex items-center gap-1.5">
+					<span>进入博客</span>
+					<span class="inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
+				</span>
+				<span class="cta-sheen" aria-hidden="true"></span>
+			</a>
+		</div>
 	</header>
 
-	<!-- Center Two-Column Hero (Chibi Cover + 3D CD Stage) -->
-	<main class="relative z-20 w-full max-w-[1260px] mx-auto px-5 md:px-20 pt-4 pb-2 flex-1 flex flex-col justify-center">
-		<div class="flex flex-col lg:flex-row items-center gap-6 lg:gap-8">
-			<!-- Left (~44%): Chibi Cover Hero + Title -->
-			<div class="w-full lg:w-[44%] flex flex-col items-center text-center">
+	<!-- Focus Context Controls (above bottom playback bar) -->
+	{#if !webglFailed && preset !== "overview"}
+		<div class="pointer-events-none fixed bottom-[5.4rem] md:bottom-[4.8rem] inset-x-0 z-30 flex flex-col items-center gap-2 px-4">
+			{#if preset === "notebook"}
 				<div
-					class="relative flex items-center justify-center w-[78vw] max-w-[420px] md:max-w-[460px] aspect-square"
-					style="perspective: 900px;"
+					class="pointer-events-auto flex items-center gap-2 rounded-full px-3.5 py-1.5 backdrop-blur-md text-xs"
+					style="background: rgba(15, 26, 22, 0.78); border: 1px solid rgba(168, 213, 191, 0.35);"
 				>
-					<!-- Audio-reactive emerald halo -->
-					<div
-						class="pointer-events-none absolute inset-4 rounded-full blur-2xl transition-transform duration-150"
-						style={`background: radial-gradient(circle, rgba(95,163,131,0.52) 0%, rgba(159,242,200,0.2) 45%, transparent 72%); transform: scale(${haloScale.toFixed(3)}); opacity: ${haloBrightness.toFixed(3)};`}
-						aria-hidden="true"
-					></div>
-
-					<!-- Chibi Cover Frame -->
-					<div
-						class="cover-float relative w-full h-full flex items-center justify-center"
-						style={`transform: rotateX(${(-smoothY * 8).toFixed(2)}deg) rotateY(${(smoothX * 8).toFixed(2)}deg);`}
+					<button
+						type="button"
+						onclick={() => turnNotebookPage(-1)}
+						disabled={notebookPage <= 0}
+						class="px-2 py-0.5 rounded-full hover:bg-white/10 disabled:opacity-35 text-[#EDF1EA] transition"
 					>
-						<div
-							class="cover-reveal relative w-[90%] h-[90%] rounded-[28px] overflow-hidden {introReady
-								? 'revealed'
-								: ''}"
-						>
-							<img
-								src={chibiCover}
-								alt="观山杯 Q 版专辑封面"
-								class="cover-mask w-full h-full object-cover select-none"
-								draggable="false"
-							/>
-							<div class="cover-sheen pointer-events-none absolute inset-0" aria-hidden="true"></div>
-						</div>
+						← 上一页
+					</button>
+					<span class="font-mono-lcd text-[#9FF2C8] px-1">
+						{notebookPage + 1} / {notebookTotalPages}
+					</span>
+					<button
+						type="button"
+						onclick={() => turnNotebookPage(1)}
+						disabled={notebookPage >= notebookTotalPages - 1}
+						class="px-2 py-0.5 rounded-full hover:bg-white/10 disabled:opacity-35 text-[#EDF1EA] transition"
+					>
+						下一页 →
+					</button>
+					<span class="w-px h-3.5 bg-[#A8D5BF]/25"></span>
+					<button
+						type="button"
+						onclick={() => (fullLyricsModalOpen = !fullLyricsModalOpen)}
+						class="px-2 py-0.5 rounded-full text-[#9FF2C8] hover:bg-[#5FA383]/25 transition"
+					>
+						{fullLyricsModalOpen ? "收起文本歌词" : "展开完整文本歌词"}
+					</button>
+				</div>
+			{:else if preset === "frame"}
+				<div
+					class="pointer-events-auto flex items-center gap-3 rounded-full px-4 py-1.5 backdrop-blur-md text-xs text-[#EDF1EA]"
+					style="background: rgba(15, 26, 22, 0.78); border: 1px solid rgba(168, 213, 191, 0.35);"
+				>
+					<span class="font-serif-cn text-[#9FF2C8]">
+						《{album.title}》 · {album.artist} 作品 · {album.vocal} 演唱 · {album.tracks.length} 首曲目
+					</span>
+				</div>
+			{/if}
+
+			<button
+				type="button"
+				onclick={() => selectPreset("overview")}
+				class="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] text-[#EDF1EA]/85 hover:text-[#9FF2C8] backdrop-blur-md transition"
+				style="background: rgba(15, 26, 22, 0.72); border: 1px solid rgba(168, 213, 191, 0.28);"
+			>
+				<Icon icon="material-symbols:zoom-out-map-rounded" class="text-sm text-[#5FA383]" />
+				<span>返回全景 (Esc)</span>
+			</button>
+		</div>
+	{/if}
+
+	<!-- Optional Full-Text Lyrics Sheet for Notebook Reading -->
+	{#if fullLyricsModalOpen}
+		<div class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
+			<div
+				class="max-w-lg w-full rounded-3xl p-6 backdrop-blur-xl shadow-2xl"
+				style="background: rgba(15, 26, 22, 0.92); border: 1px solid rgba(168, 213, 191, 0.35);"
+			>
+				<div class="flex items-center justify-between mb-3">
+					<div>
+						<h2 class="font-serif-cn text-lg font-semibold text-[#EDF1EA]">
+							Track.{currentTrack.no} {currentTrack.title}
+						</h2>
+						<p class="text-[11px] text-[#A8D5BF]">
+							{album.title} · {album.vocal}
+						</p>
 					</div>
-				</div>
-
-				<!-- Title & Credits -->
-				<div class="mt-2 md:mt-3 flex flex-col items-center">
-					<h1
-						class="font-serif-cn font-semibold text-[#EDF1EA] flex items-center justify-center leading-none"
-						style="font-size: clamp(44px, 6.2vw, 88px); letter-spacing: 0.28em; margin-right: -0.28em;"
+					<button
+						type="button"
+						onclick={() => (fullLyricsModalOpen = false)}
+						aria-label="关闭完整歌词"
+						class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 text-[#EDF1EA]/80"
 					>
-						{#each titleChars as ch, i}
-							<span
-								class="title-char inline-block {introReady ? 'char-in' : ''}"
-								style={`--char-delay: ${0.85 + i * 0.14}s;`}
-							>
-								{ch}
-							</span>
-						{/each}
-					</h1>
-					<p class="mt-3 text-xs md:text-sm tracking-[0.22em] text-[#A8D5BF]">
-						{album.artist} 作品 · {album.vocal} 演唱
-					</p>
-					<p class="mt-1.5 text-xs font-mono-lcd text-[#9FF2C8]/90 tracking-wider">
-						Track.{currentTrack.no} {currentTrack.title} · {formatDuration(currentTime)} / {formatDuration(duration)}
-					</p>
+						<Icon icon="material-symbols:close-rounded" class="text-lg" />
+					</button>
 				</div>
-			</div>
-
-			<!-- Right (~56%): Interactive 3D Cel-Shaded CD Player -->
-			<div class="w-full lg:w-[56%] flex flex-col items-center">
-				<div class="w-full h-[300px] md:h-[min(62vh,560px)] relative">
-					<CdStage />
+				<div class="max-h-[55vh] overflow-y-auto pr-2 font-serif-cn text-sm leading-7 text-[#EDF1EA]/90 whitespace-pre-line border-l-2 border-[#5FA383]/60 pl-4 select-text">
+					{currentTrack.lyrics}
 				</div>
-				<p class="inline-block px-3 py-1 rounded-full bg-[#0F1A16]/70 backdrop-blur-sm border border-[#A8D5BF]/20 text-[11px] text-[#EDF1EA]/85 tracking-wider mt-1 text-center">
-					点击机身按键或光盘互动 · 拖拽旋转视角 · 上下拖旋钮调音量
-				</p>
 			</div>
 		</div>
+	{/if}
 
-		<!-- Lyrics Marquee + Glass Control Capsule -->
-		<div class="mt-4 md:mt-5 flex flex-col items-center gap-3 z-30">
-			<!-- Lyrics Marquee -->
-			<div class="flex flex-col items-center text-center max-w-2xl px-4 min-h-[3.25rem] justify-center">
-				<span class="text-[10px] tracking-[0.3em] text-[#EDF1EA]/75 uppercase mb-1 drop-shadow-[0_1px_4px_rgba(7,12,10,0.85)]">
-					歌词
-				</span>
-				<p
-					class="font-serif-cn text-sm md:text-base text-[#EDF1EA] tracking-wider drop-shadow-[0_1px_6px_rgba(7,12,10,0.9)] transition-opacity duration-300 {lyricFading
-						? 'opacity-0'
-						: 'opacity-100'}"
-				>
-					{activeLyric}
-				</p>
+	<!-- Bottom Slim Playback Control Bar -->
+	<footer class="pointer-events-none fixed bottom-3 md:bottom-4 inset-x-0 z-30 px-3 md:px-6 flex justify-center">
+		<div
+			class="pointer-events-auto w-full max-w-[980px] rounded-2xl md:rounded-full px-3.5 md:px-4 py-2 backdrop-blur-md flex flex-col md:flex-row items-center gap-2 md:gap-3 shadow-2xl"
+			style="background: rgba(15, 26, 22, 0.74); border: 1px solid rgba(168, 213, 191, 0.3);"
+		>
+			<!-- Desktop 5-track quick selector -->
+			<div class="hidden md:flex items-center gap-1 shrink-0">
+				{#each album.tracks as track, idx}
+					{@const active = idx === trackIndex}
+					<button
+						type="button"
+						data-album-play-control
+						onclick={() => handleSelectTrack(idx)}
+						class="px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition
+						{active
+							? 'bg-[#5FA383]/25 text-[#9FF2C8] border border-[#5FA383]/60 font-medium'
+							: 'text-[#EDF1EA]/75 hover:text-[#EDF1EA] hover:bg-white/5 border border-transparent'}"
+					>
+						{track.no.toString().padStart(2, "0")} {track.title}
+					</button>
+				{/each}
 			</div>
 
-			<!-- Glass Playback Control Pill -->
-			<div
-				class="w-full max-w-[560px] rounded-full px-4 py-2.5 backdrop-blur-md flex items-center gap-3 shadow-lg"
-				style="background: rgba(15, 26, 22, 0.62); border: 1px solid rgba(168, 213, 191, 0.35);"
-			>
+			<div class="hidden md:block w-px h-5 bg-[#A8D5BF]/20 shrink-0"></div>
+
+			<!-- Transport + Progress + Loop -->
+			<div class="w-full flex items-center gap-2.5 min-w-0">
 				<div class="flex items-center gap-1 shrink-0">
 					<button
 						type="button"
 						data-album-play-control
 						onclick={handlePrev}
 						aria-label="上一首"
-						class="w-8 h-8 rounded-full flex items-center justify-center text-[#EDF1EA]/85 hover:text-[#9FF2C8] hover:bg-white/10 transition"
+						class="w-7 h-7 rounded-full flex items-center justify-center text-[#EDF1EA]/85 hover:text-[#9FF2C8] hover:bg-white/10 transition"
 					>
-						<Icon icon="material-symbols:skip-previous-rounded" class="text-xl" />
+						<Icon icon="material-symbols:skip-previous-rounded" class="text-lg" />
 					</button>
 					<button
 						type="button"
 						data-album-play-control
-						onclick={handleTogglePlay}
+						onclick={handlePlayToggle}
 						aria-label={resumePending ? "继续播放" : playing ? "暂停" : "播放"}
-						class="relative w-9 h-9 rounded-full flex items-center justify-center bg-[#5FA383] text-[#070C0A] hover:bg-[#9FF2C8] transition shadow"
+						class="relative w-8 h-8 rounded-full flex items-center justify-center bg-[#5FA383] text-[#070C0A] hover:bg-[#9FF2C8] transition shadow"
 					>
 						{#if resumePending}
 							<span class="pointer-events-none absolute inset-0 rounded-full ring-2 ring-[#9FF2C8] animate-ping opacity-75"></span>
@@ -470,7 +636,7 @@ onDestroy(() => {
 							icon={playing
 								? "material-symbols:pause-rounded"
 								: "material-symbols:play-arrow-rounded"}
-							class="text-xl"
+							class="text-lg"
 						/>
 					</button>
 					<button
@@ -478,14 +644,19 @@ onDestroy(() => {
 						data-album-play-control
 						onclick={handleNext}
 						aria-label="下一首"
-						class="w-8 h-8 rounded-full flex items-center justify-center text-[#EDF1EA]/85 hover:text-[#9FF2C8] hover:bg-white/10 transition"
+						class="w-7 h-7 rounded-full flex items-center justify-center text-[#EDF1EA]/85 hover:text-[#9FF2C8] hover:bg-white/10 transition"
 					>
-						<Icon icon="material-symbols:skip-next-rounded" class="text-xl" />
+						<Icon icon="material-symbols:skip-next-rounded" class="text-lg" />
 					</button>
 				</div>
 
+				<!-- Mobile current track label -->
+				<span class="md:hidden text-xs font-medium text-[#9FF2C8] truncate max-w-[4.5rem] shrink-0">
+					{currentTrack.title}
+				</span>
+
 				<!-- Seekable Progress Bar -->
-				<div class="flex-1 flex items-center gap-2.5 min-w-0">
+				<div class="flex-1 flex items-center gap-2 min-w-0">
 					<div class="relative flex-1 h-4 flex items-center">
 						<div class="w-full h-1.5 rounded-full bg-[#EDF1EA]/15 overflow-hidden">
 							<div
@@ -516,7 +687,7 @@ onDestroy(() => {
 					onclick={handleToggleLoop}
 					aria-label={loopMode === "one" ? "切换为列表循环" : "切换为单曲循环"}
 					title={loopMode === "one" ? "单曲循环" : "列表循环"}
-					class="px-2 py-1 rounded-full text-[11px] font-mono-lcd border transition shrink-0
+					class="px-2 py-0.5 rounded-full text-[11px] font-mono-lcd border transition shrink-0
 					{loopMode === 'one'
 						? 'border-[#9FF2C8]/70 text-[#9FF2C8] bg-[#5FA383]/25'
 						: 'border-[#A8D5BF]/30 text-[#EDF1EA]/75 hover:text-[#9FF2C8]'}"
@@ -525,46 +696,7 @@ onDestroy(() => {
 				</button>
 			</div>
 		</div>
-	</main>
-
-	<!-- Bottom Drifting Mist Layers + Mountain Ridge & 5 Track Pins -->
-	<section class="relative z-20 w-full mt-2">
-		<!-- 3 Soft Drifting Mist Layers above mountains -->
-		<div
-			class="pointer-events-none absolute -top-20 inset-x-0 h-44 overflow-hidden z-10"
-			style={`transform: translate3d(${(smoothX * 18).toFixed(1)}px, ${(smoothY * 8).toFixed(1)}px, 0);`}
-			aria-hidden="true"
-		>
-			<div class="mist-band mist-1"></div>
-			<div class="mist-band mist-2"></div>
-			<div class="mist-band mist-3"></div>
-		</div>
-
-		<div
-			class="relative z-20"
-			style={`transform: translate3d(${(smoothX * 4).toFixed(1)}px, ${(smoothY * 2).toFixed(1)}px, 0);`}
-		>
-			<MountainPins
-				tracks={album.tracks}
-				activeIndex={trackIndex}
-				{playing}
-				{introReady}
-				onSelect={handleSelectTrack}
-			/>
-		</div>
-
-		<!-- Mobile Bottom Big CTA -->
-		<div class="md:hidden relative z-30 flex justify-center pb-6 pt-2 bg-[#EDF1EA]">
-			<a
-				href="/blog/"
-				onclick={handleEnterBlog}
-				class="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-[#1E2B26] text-[#EDF1EA] text-sm font-medium shadow-lg border border-[#5FA383]/60 active:scale-95 transition"
-			>
-				<span>进入博客</span>
-				<span>→</span>
-			</a>
-		</div>
-	</section>
+	</footer>
 
 	<!-- Mist-White Upward Curtain Transition on Enter Blog -->
 	<div
@@ -576,170 +708,13 @@ onDestroy(() => {
 </div>
 
 <style>
-	.vertical-text {
-		writing-mode: vertical-rl;
-	}
-
-	.vertical-bar-left {
-		background: linear-gradient(
-			to bottom,
-			#1e2b26 0%,
-			rgba(30, 43, 38, 0.82) 68%,
-			rgba(30, 43, 38, 0) 100%
-		);
-	}
-
-	.vertical-bar-right {
-		background: linear-gradient(
-			to top,
-			#1e2b26 0%,
-			rgba(30, 43, 38, 0.82) 68%,
-			rgba(30, 43, 38, 0) 100%
-		);
-	}
-
-	.cursor-glow {
-		width: 320px;
-		height: 320px;
-		background: radial-gradient(
-			circle,
-			rgba(95, 163, 131, 0.24) 0%,
-			rgba(159, 242, 200, 0.08) 45%,
-			transparent 70%
-		);
-		mix-blend-mode: screen;
-	}
-
-	/* Light streaks stroke animation */
-	.streaks-group path {
-		stroke-dasharray: 1200;
-		stroke-dashoffset: 1200;
-		transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
-	}
-	.streaks-group.streaks-in path {
-		stroke-dashoffset: 0;
-	}
-
-	/* Cover reveal + float + mask + sheen */
-	.cover-reveal {
-		opacity: 0;
-		transform: scale(0.88);
-		filter: blur(12px);
-		transition:
-			opacity 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.5s,
-			transform 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.5s,
-			filter 0.9s ease-out 0.5s;
-	}
-	.cover-reveal.revealed {
-		opacity: 1;
-		transform: scale(1);
-		filter: blur(0);
-	}
-
-	.cover-float {
-		animation: coverFloat 6s ease-in-out infinite;
-	}
-	@keyframes coverFloat {
-		0%,
-		100% {
-			transform: translateY(-8px);
-		}
-		50% {
-			transform: translateY(10px);
-		}
-	}
-
-	.cover-mask {
-		-webkit-mask-image: radial-gradient(
-			closest-side circle at 50% 48%,
-			#000 42%,
-			rgba(0, 0, 0, 0.52) 72%,
-			transparent 98%
-		);
-		mask-image: radial-gradient(
-			closest-side circle at 50% 48%,
-			#000 42%,
-			rgba(0, 0, 0, 0.52) 72%,
-			transparent 98%
-		);
-	}
-
-	.cover-sheen {
-		background: linear-gradient(
-			115deg,
-			transparent 30%,
-			rgba(237, 241, 234, 0.22) 48%,
-			rgba(159, 242, 200, 0.18) 52%,
-			transparent 68%
-		);
-		transform: translateX(-140%);
-		animation: sheenSweep 5.5s ease-in-out 1.6s infinite;
-	}
-	@keyframes sheenSweep {
-		0%,
-		65% {
-			transform: translateX(-140%);
-		}
-		100% {
-			transform: translateX(140%);
-		}
-	}
-
-	/* Title stagger chars */
-	.title-char {
-		opacity: 0;
-		transform: translateY(18px);
-		filter: blur(8px);
-	}
-	.title-char.char-in {
-		animation: charReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--char-delay, 0.85s)
-			forwards;
-	}
-	@keyframes charReveal {
-		to {
-			opacity: 1;
-			transform: translateY(0);
-			filter: blur(0);
-		}
-	}
-
-	/* Mist drift bands */
-	.mist-band {
-		position: absolute;
-		inset: 0;
-		width: 140%;
-		left: -20%;
-		filter: blur(28px);
-	}
-	.mist-1 {
-		background: radial-gradient(ellipse at 30% 65%, rgba(237, 241, 234, 0.34), transparent 62%);
-		animation: mistDrift 40s ease-in-out infinite alternate;
-	}
-	.mist-2 {
-		background: radial-gradient(ellipse at 68% 72%, rgba(237, 241, 234, 0.28), transparent 58%);
-		animation: mistDrift 60s ease-in-out infinite alternate-reverse;
-	}
-	.mist-3 {
-		background: radial-gradient(ellipse at 50% 80%, rgba(168, 213, 191, 0.22), transparent 65%);
-		animation: mistDrift 85s ease-in-out infinite alternate;
-	}
-	@keyframes mistDrift {
-		from {
-			transform: translateX(-6%);
-		}
-		to {
-			transform: translateX(6%);
-		}
-	}
-
-	/* CTA Rotating Conic Border + Sheen */
 	.cta-pill {
-		background: rgba(15, 26, 22, 0.58);
+		background: rgba(15, 26, 22, 0.65);
 		backdrop-filter: blur(10px);
 		overflow: hidden;
 	}
 	.cta-pill.cta-in {
-		animation: ctaAppear 0.7s ease-out 1.85s both;
+		animation: ctaAppear 0.7s ease-out 0.35s both;
 	}
 	@keyframes ctaAppear {
 		from {
@@ -795,7 +770,7 @@ onDestroy(() => {
 			transparent 70%
 		);
 		transform: translateX(-120%);
-		animation: ctaFlash 1.1s ease-out 2.1s forwards;
+		animation: ctaFlash 1.1s ease-out 0.8s forwards;
 	}
 	@keyframes ctaFlash {
 		to {
@@ -804,27 +779,8 @@ onDestroy(() => {
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.streaks-group path {
-			stroke-dashoffset: 0;
-			transition: none;
-		}
-		.cover-reveal {
-			opacity: 1;
-			transform: none;
-			filter: none;
-			transition: none;
-		}
-		.cover-float,
-		.cover-sheen,
-		.mist-band,
 		.cta-border,
 		.cta-sheen {
-			animation: none;
-		}
-		.title-char {
-			opacity: 1;
-			transform: none;
-			filter: none;
 			animation: none;
 		}
 		.cta-pill.cta-in {

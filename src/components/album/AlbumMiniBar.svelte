@@ -30,7 +30,7 @@ let resumePending = $state(player.resumePending);
 let collapsed = $state(loadCollapsed());
 
 const currentTrack = $derived(album.tracks[trackIndex] ?? album.tracks[0]);
-const miniCover = "/album/guanshanbei/cover-chibi-512.webp";
+const miniCover = album.coverSmall;
 
 let unsubs: (() => void)[] = [];
 
