@@ -1,37 +1,46 @@
 ---
 import path from "node:path";
+import ConstructivistArt from "@components/construct/ConstructivistArt.astro";
 import Comments from "@components/misc/Comments.astro";
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
 import KatexStyles from "@components/misc/KatexStyles.astro";
 import License from "@components/misc/License.astro";
 import Markdown from "@components/misc/Markdown.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
+import ConstructLayout from "@layouts/ConstructLayout.astro";
 import { getSortedPosts } from "@utils/content-utils";
-import { getDir, getPostUrlBySlug } from "@utils/url-utils";
-import { Icon } from "astro-icon/components";
-import { licenseConfig } from "src/config";
-import ImageWrapper from "../../components/misc/ImageWrapper.astro";
-import PostMetadata from "../../components/PostMeta.astro";
-import { profileConfig, siteConfig } from "../../config";
-import { formatDateToYYYYMMDD } from "../../utils/date-utils";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
+import { getCategoryPolarityColor } from "@utils/polarity";
+import {
+	getCategoryUrl,
+	getDir,
+	getPostUrlBySlug,
+	getTagUrl,
+} from "@utils/url-utils";
+import { licenseConfig, profileConfig, siteConfig } from "@/config";
 
 export async function getStaticPaths() {
 	const blogEntries = await getSortedPosts();
-	return blogEntries.map((entry) => ({
+	return blogEntries.map((entry, idx) => ({
 		params: { slug: entry.slug },
-		props: { entry },
+		props: {
+			entry,
+			displayNo: String(blogEntries.length - idx).padStart(2, "0"),
+		},
 	}));
 }
 
-const { entry } = Astro.props;
+const { entry, displayNo } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await entry.render();
 
-// 只有正文里真的写了公式，才需要加载 KaTeX 的样式（不加载时每页少约 29 KB 原始 / 7 KB gzip）。
-// 判定逻辑在 src/plugins/remark-has-math.mjs：直接看 remark-math 解析出的语法树，
-// 不自己写正则去猜（正则和 remark-math 的规则对不齐，会漏判）。
-// frontmatter 里的 `math: true` 是手动兜底开关。
 const hasMath = remarkPluginFrontmatter.hasMath || entry.data.math;
+const tocHeadings = headings.filter(
+	(h) => h.depth >= 2 && h.depth <= (siteConfig.toc.depth || 2) + 1,
+);
+
+const cleanHeadingText = (t: string) =>
+	t.endsWith("#") ? t.slice(0, -1).trim() : t;
 
 const jsonLd = {
 	"@context": "https://schema.org",
@@ -48,98 +57,246 @@ const jsonLd = {
 	inLanguage: entry.data.lang
 		? entry.data.lang.replace("_", "-")
 		: siteConfig.lang.replace("_", "-"),
-	// TODO include cover image here
 };
+
+const words = Number(remarkPluginFrontmatter.words || 0);
+const minutes = Number(remarkPluginFrontmatter.minutes || 1);
+const category = entry.data.category || i18n(I18nKey.uncategorized);
+const polarityColor = getCategoryPolarityColor(entry.data.category);
+const hasBothNeighbors = Boolean(entry.data.nextSlug && entry.data.prevSlug);
 ---
-<MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} lang={entry.data.lang} setOGTypeArticle={true} headings={headings}>
-    <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
-    {hasMath && <Fragment slot="head"><KatexStyles /></Fragment>}
-    <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
-        <div id="post-container" class:list={["card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",
-            {}
-        ]}>
-            <!-- word count and reading time -->
-            <div class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation">
-                <div class="flex flex-row items-center">
-                    <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
-                        <Icon name="material-symbols:notes-rounded"></Icon>
-                    </div>
-                    <div class="text-sm">{remarkPluginFrontmatter.words} {" " + i18n(I18nKey.wordsCount)}</div>
-                </div>
-                <div class="flex flex-row items-center">
-                    <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
-                        <Icon name="material-symbols:schedule-outline-rounded"></Icon>
-                    </div>
-                    <div class="text-sm">
-                        {remarkPluginFrontmatter.minutes} {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
-                    </div>
-                </div>
-            </div>
 
-            <!-- title -->
-            <div class="relative onload-animation">
-                <div
-                    data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title"
-                    class="transition w-full block font-bold mb-3
-                    text-3xl md:text-[2.25rem]/[2.75rem]
-                    text-black/90 dark:text-white/90
-                    md:before:w-1 before:h-5 before:rounded-md before:bg-[var(--primary)]
-                    before:absolute before:top-[0.75rem] before:left-[-1.125rem]
-                ">
-                    {entry.data.title}
-                </div>
-            </div>
+<ConstructLayout
+	title={entry.data.title}
+	description={entry.data.description}
+	lang={entry.data.lang}
+	setOGTypeArticle={true}
+>
+	<script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+	{hasMath && <Fragment slot="head"><KatexStyles /></Fragment>}
 
-            <!-- metadata -->
-            <div class="onload-animation">
-                <PostMetadata
-                        class="mb-5"
-                        published={entry.data.published}
-                        updated={entry.data.updated}
-                        tags={entry.data.tags}
-                        category={entry.data.category}
-                ></PostMetadata>
-                {!entry.data.image && <div class="border-[var(--line-divider)] border-dashed border-b-[1px] mb-5"></div>}
-            </div>
+	<div class="xl:grid xl:grid-cols-[minmax(0,1fr)_240px] gap-8 items-start">
+		<!-- Main Article Column -->
+		<div class="min-w-0">
+			<article
+				id="post-article"
+				class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] mb-6 onload-animation"
+			>
+				<!-- Article Meta Header -->
+				<div class="flex flex-wrap items-center justify-between gap-2 px-5 md:px-10 py-3 border-b border-[var(--border-hairline)] font-mono text-xs">
+					<div class="flex items-center gap-3">
+						<span
+							class="px-2 py-0.5 text-[#F7F5F0] font-bold tabular-nums"
+							style={`background-color: ${polarityColor};`}
+						>
+							{displayNo}
+						</span>
+						<a
+							href={getCategoryUrl(entry.data.category ?? null)}
+							class="font-bold hover:underline"
+							style={`color: ${polarityColor};`}
+						>
+							{category}
+						</a>
+					</div>
+					<div class="flex items-center gap-2 text-[var(--ink-muted)] tabular-nums">
+						<time>{formatDateToYYYYMMDD(entry.data.published)}</time>
+						<span>·</span>
+						<span>{words} 字 · {minutes} 分钟</span>
+					</div>
+				</div>
 
-            <!-- always show cover as long as it has one -->
+				<!-- Title + Description (aligned to 68ch body column) -->
+				<div class="px-5 md:px-10 pt-6 md:pt-8 pb-5">
+					<div class="max-w-[68ch] mx-auto">
+						<h1
+							data-pagefind-body
+							data-pagefind-weight="10"
+							data-pagefind-meta="title"
+							class="font-display text-[28px] sm:text-[34px] md:text-[40px] leading-[1.18] font-black tracking-tight text-[var(--ink-primary)]"
+						>
+							{entry.data.title}
+						</h1>
 
-            {entry.data.image &&
-                <ImageWrapper id="post-cover" src={entry.data.image} basePath={path.join("content/posts/", getDir(entry.id))} class="mb-8 rounded-xl banner-container onload-animation"/>
-            }
+						{entry.data.description && (
+							<p class="mt-3 text-sm md:text-base text-[var(--ink-muted)] leading-relaxed">
+								{entry.data.description}
+							</p>
+						)}
 
+						{entry.data.tags && entry.data.tags.length > 0 && (
+							<div class="mt-4 flex flex-wrap gap-1.5 text-xs">
+								{entry.data.tags.map((tag) => (
+									<a
+										href={getTagUrl(tag)}
+										class="px-2 py-1 border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] transition-colors"
+									>
+										#{tag}
+									</a>
+								))}
+							</div>
+						)}
+					</div>
+				</div>
 
-            <Markdown class="mb-6 markdown-content onload-animation">
-                <Content />
-            </Markdown>
+				<!-- Sparse Architectural Banner -->
+				<div class="border-y-[1.5px] border-[var(--border-strong)] h-20 md:h-24 overflow-hidden">
+					{entry.data.image ? (
+						<ImageWrapper
+							id="post-cover"
+							src={entry.data.image}
+							basePath={path.join("content/posts/", getDir(entry.id))}
+							class="w-full h-full"
+						/>
+					) : (
+						<ConstructivistArt
+							slug={entry.slug}
+							category={entry.data.category}
+							variant="banner"
+							index={Number(displayNo)}
+						/>
+					)}
+				</div>
 
-            {licenseConfig.enable && <License title={entry.data.title} slug={entry.slug} pubDate={entry.data.published} class="mb-6 rounded-xl license-container onload-animation"></License>}
+				<!-- Mobile/Tablet Collapsible Inline TOC -->
+				{tocHeadings.length > 0 && (
+					<details class="group xl:hidden border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/60">
+						<summary class="px-5 md:px-8 min-h-[44px] text-xs font-bold text-[var(--ink-primary)] cursor-pointer select-none flex items-center justify-between list-none">
+							<span>目录 ({tocHeadings.length})</span>
+							<span class="text-[var(--heat)] transition-transform duration-150 group-open:rotate-180">▾</span>
+						</summary>
+						<ol class="px-5 md:px-8 pb-4 space-y-1 text-sm">
+							{tocHeadings.map((h) => (
+								<li class={h.depth > 2 ? "pl-4" : ""}>
+									<a
+										data-no-swup
+										href={`#${h.slug}`}
+										class="flex items-center min-h-[40px] text-[var(--ink-secondary)] hover:text-[var(--heat)]"
+									>
+										{cleanHeadingText(h.text)}
+									</a>
+								</li>
+							))}
+						</ol>
+					</details>
+				)}
 
-        </div>
-    </div>
+				<!-- Long-form Literary Reading Column -->
+				<div class="px-5 md:px-10 py-8 md:py-10">
+					<Markdown class="max-w-[68ch] mx-auto">
+						<Content />
+					</Markdown>
+				</div>
 
-    <Comments />
+				<!-- License Block -->
+				{licenseConfig.enable && (
+					<div class="px-5 md:px-10 pb-8">
+						<License
+							title={entry.data.title}
+							slug={entry.slug}
+							pubDate={entry.data.published}
+							class="max-w-[68ch] mx-auto"
+						/>
+					</div>
+				)}
+			</article>
 
-    <div class="flex flex-col md:flex-row justify-between mb-4 gap-4 overflow-hidden w-full">
-        <a href={entry.data.nextSlug ? getPostUrlBySlug(entry.data.nextSlug) : "#"}
-           class:list={["w-full font-bold overflow-hidden active:scale-95", {"pointer-events-none": !entry.data.nextSlug}]}>
-            {entry.data.nextSlug && <div class="btn-card rounded-2xl w-full h-[3.75rem] max-w-full px-4 flex items-center !justify-start gap-4" >
-                <Icon name="material-symbols:chevron-left-rounded" class="text-[2rem] text-[var(--primary)]" />
-                <div class="overflow-hidden transition overflow-ellipsis whitespace-nowrap max-w-[calc(100%_-_3rem)] text-black/75 dark:text-white/75">
-                    {entry.data.nextTitle}
-                </div>
-            </div>}
-        </a>
+			<!-- Giscus Comments -->
+			<Comments />
 
-        <a href={entry.data.prevSlug ? getPostUrlBySlug(entry.data.prevSlug) : "#"}
-           class:list={["w-full font-bold overflow-hidden active:scale-95", {"pointer-events-none": !entry.data.prevSlug}]}>
-            {entry.data.prevSlug && <div class="btn-card rounded-2xl w-full h-[3.75rem] max-w-full px-4 flex items-center !justify-end gap-4">
-                <div class="overflow-hidden transition overflow-ellipsis whitespace-nowrap max-w-[calc(100%_-_3rem)] text-black/75 dark:text-white/75">
-                    {entry.data.prevTitle}
-                </div>
-                <Icon name="material-symbols:chevron-right-rounded" class="text-[2rem] text-[var(--primary)]" />
-            </div>}
-        </a>
-    </div>
+			<!-- Prev / Next Navigation (full width when single-sided) -->
+			{(entry.data.nextSlug || entry.data.prevSlug) && (
+				<div class:list={["grid grid-cols-1 gap-4 mb-4", hasBothNeighbors && "md:grid-cols-2"]}>
+					{entry.data.nextSlug && (
+						<a
+							href={getPostUrlBySlug(entry.data.nextSlug)}
+							class="group border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 min-h-[48px] flex items-center justify-between gap-3 kinetic-hover hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)]"
+						>
+							<span class="text-xs font-bold text-[var(--heat)] shrink-0">
+								← 上一篇
+							</span>
+							<span class="font-bold text-sm truncate text-right">
+								{entry.data.nextTitle}
+							</span>
+						</a>
+					)}
 
-</MainGridLayout>
+					{entry.data.prevSlug && (
+						<a
+							href={getPostUrlBySlug(entry.data.prevSlug)}
+							class="group border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 min-h-[48px] flex items-center justify-between gap-3 kinetic-hover hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)]"
+						>
+							<span class="font-bold text-sm truncate">
+								{entry.data.prevTitle}
+							</span>
+							<span class="text-xs font-bold text-[var(--cold)] shrink-0">
+								下一篇 →
+							</span>
+						</a>
+					)}
+				</div>
+			)}
+		</div>
+
+		<!-- Right Sticky TOC Rail (1280px+) -->
+		<aside
+			id="post-toc-rail"
+			class="hidden xl:block sticky top-20 border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
+			aria-label="文章目录"
+		>
+			<div class="flex items-center justify-between px-4 py-2.5 border-b border-[var(--border-hairline)] text-xs">
+				<span class="font-bold text-[var(--ink-primary)]">目录</span>
+				<span class="font-mono text-[var(--ink-muted)]">
+					<span id="toc-progress-pct" class="font-bold text-[var(--heat)] tabular-nums">0%</span>
+				</span>
+			</div>
+
+			<div class="h-[2px] w-full bg-[var(--bg-subtle)]">
+				<div
+					id="toc-progress-bar"
+					class="h-full bg-[var(--heat)] transition-[width] duration-75"
+					style="width: 0%;"
+				></div>
+			</div>
+
+			{tocHeadings.length > 0 ? (
+				<nav class="p-3.5 max-h-[65vh] overflow-y-auto">
+					<ol class="border-l-[1.5px] border-[var(--border-hairline)] space-y-1">
+						{tocHeadings.map((h) => (
+							<li>
+								<a
+									data-no-swup
+									data-toc-slug={h.slug}
+									href={`#${h.slug}`}
+									class:list={[
+										"block -ml-[1.5px] border-l-[2.5px] border-transparent py-1.5 text-xs leading-snug text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors",
+										h.depth > 2 ? "pl-5" : "pl-3",
+									]}
+								>
+									{cleanHeadingText(h.text)}
+								</a>
+							</li>
+						))}
+					</ol>
+				</nav>
+			) : (
+				<div class="p-4 text-xs text-[var(--ink-muted)]">
+					无子标题
+				</div>
+			)}
+
+			<div class="px-3.5 py-2 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs">
+				<button
+					type="button"
+					onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+					class="min-h-[32px] text-[var(--ink-muted)] hover:text-[var(--heat)] cursor-pointer font-bold"
+				>
+					↑ 返回顶部
+				</button>
+				<a href="/" class="min-h-[32px] inline-flex items-center text-[var(--ink-muted)] hover:text-[var(--cold)] font-bold">
+					首页 →
+				</a>
+			</div>
+		</aside>
+	</div>
+</ConstructLayout>

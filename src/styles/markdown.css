@@ -1,221 +1,262 @@
 .custom-md {
-    h1 {
-        @apply text-3xl;
-    }
-
-    h1, h2, h3, h4, h5, h6 {
-        .anchor {
-            @apply transition -m-0.5 ml-[0.2ch] p-0.5 select-none opacity-0 no-underline !important;
-
-            .anchor-icon {
-                @apply mx-[0.45ch] !important;
-            }
-        }
-
-        &:hover {
-            .anchor {
-                @apply opacity-100 !important;
-            }
-        }
-    }
-
-    a:not(.no-styling) {
-        /* 这里刻意不写 @apply link：link 定义在 main.css，而 src/styles 下的样式
-           是被 ImageWrapper.astro 的 import.meta.glob("../../**") 顺带引入的，
-           编译先后顺序不确定，跨文件 @apply 会让构建随机报「link 类不存在」。
-           所以把 link + expand-animation 的样式展开写在这里。 */
-        @apply bg-none transition rounded-md p-1 -m-1 font-medium text-[var(--primary)]
-        z-0 relative
-        before:ease-out before:transition active:bg-none
-        hover:before:bg-[var(--btn-plain-bg-hover)] active:before:bg-[var(--btn-plain-bg-active)]
-        before:absolute before:rounded-[inherit] before:inset-0 before:scale-[0.85] hover:before:scale-100 before:-z-10
-        underline decoration-[var(--link-underline)] decoration-1 decoration-dashed underline-offset-4;
-        box-decoration-break: clone;
-        -webkit-box-decoration-break: clone;
-        display: inline-block;
-    
-        &:hover, &:active {
-            @apply decoration-transparent;
-            background: var(--btn-plain-bg-hover);
-            border-bottom: 1px dashed var(--link-hover);
-            text-decoration: none;
-        }
-    }
-
-    code {
-        @apply bg-[var(--inline-code-bg)] text-[var(--inline-code-color)] px-1 py-0.5 rounded-md overflow-hidden;
-
-        font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-        &:before {
-            content:none;
-        }
-        &:after {
-            content:none;
-        }
-
-        counter-reset: line;
-        span.line {
-            &:before {
-                @apply text-white/25 mr-4 w-4 inline-block;
-                content: counter(line);
-                counter-increment: line;
-                direction: rtl;
-            }
-            &:last-child:empty, &:last-child:has(> span:empty:only-child) {
-                display: none;
-            }
-        }
-    }
-
-    .copy-btn {
-        all: initial;
-        /* 同上，不写 @apply btn-regular-dark，改为展开，避免跨文件依赖 */
-        @apply flex items-center justify-center
-        bg-[oklch(0.45_0.01_var(--hue))] hover:bg-[oklch(0.50_0.01_var(--hue))] active:bg-[oklch(0.55_0.01_var(--hue))]
-        dark:bg-[oklch(0.30_0.02_var(--hue))] dark:hover:bg-[oklch(0.35_0.03_var(--hue))] dark:active:bg-[oklch(0.40_0.03_var(--hue))]
-        opacity-0 shadow-lg shadow-black/50 absolute active:scale-90 h-8 w-8 top-3 right-3 text-sm rounded-lg transition-all ease-in-out z-20 cursor-pointer;
-    }
-    .frame:hover .copy-btn {
-        opacity: 1;
-    }
-
-    .copy-btn-icon {
-        @apply absolute top-1/2 left-1/2 transition -translate-x-1/2 -translate-y-1/2 w-4 h-4 fill-white pointer-events-none;
-    }
-    .copy-btn .copy-icon {
-        @apply opacity-100 fill-white dark:fill-white/75;
-    }
-    .copy-btn.success .copy-icon {
-        @apply opacity-0 fill-[var(--deep-text)]
-    }
-    .copy-btn .success-icon {
-        @apply opacity-0 fill-white;
-    }
-    .copy-btn.success .success-icon {
-        @apply opacity-100
-    }
-
-    .expressive-code {
-        @apply my-4;
-        ::selection {
-            @apply bg-[var(--codeblock-selection)];
-        }
-    }
-
-
-    ul, ol {
-        li::marker {
-            @apply text-[var(--primary)];
-        }
-    }
-
-    blockquote {
-        @apply not-italic border-transparent relative;
-        font-weight: inherit;
-
-        &:before {
-            @apply content-[''] absolute -left-1 block transition bg-[var(--btn-regular-bg)] h-full w-1 rounded-full;
-        }
-
-        /* Remove the double quotes from default styles */
-        p:before, p:after {
-            @apply content-none;
-        }
-
-    }
-
-    .katex-display-container {
-        max-width: 100%;
-        overflow-x: auto;
-        margin: 1em 0;
-    }
-    
+	color: var(--ink-secondary);
 }
 
-/* ---------- 正文开头的副题 ---------- */
-/* 源笔记里紧跟标题的那一行（例如《山娜菲》的“赛博朋克”）。正文里不写 h1，
-   标题由页面用 frontmatter 渲染，所以副题单独给一条克制的样式，免得它像个孤零零的段落。 */
+.prose.custom-md h2 {
+	font-weight: 900;
+}
+
+.prose.custom-md h3 {
+	font-weight: 700;
+}
+
+.custom-md {
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+		color: var(--ink-primary);
+		letter-spacing: -0.015em;
+		scroll-margin-top: 5.25rem;
+
+		.anchor {
+			@apply transition -m-0.5 ml-[0.3ch] p-0.5 select-none opacity-0 no-underline !important;
+			color: var(--heat) !important;
+
+			.anchor-icon {
+				@apply mx-[0.35ch] !important;
+			}
+		}
+
+		&:hover .anchor {
+			@apply opacity-100 !important;
+		}
+	}
+
+	h2 {
+		font-size: 1.75rem;
+		line-height: 1.25;
+		font-weight: 900;
+		@apply mt-10 mb-4 pb-2;
+		border-bottom: 1px solid var(--border-hairline);
+		position: relative;
+	}
+	h2::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		bottom: -1px;
+		width: 2.25rem;
+		height: 2px;
+		background-color: var(--heat);
+	}
+
+	h3 {
+		font-size: 1.25rem;
+		line-height: 1.35;
+		font-weight: 700;
+		@apply mt-7 mb-3;
+	}
+
+	a:not(.no-styling) {
+		color: var(--cold);
+		font-weight: 500;
+		text-decoration: underline;
+		text-decoration-thickness: 1.5px;
+		text-decoration-style: solid;
+		text-underline-offset: 0.25rem;
+		padding: 0 0.15rem;
+		transition: background-color 140ms ease, color 140ms ease;
+
+		&:hover,
+		&:active {
+			background-color: var(--cold);
+			color: #f7f5f0;
+			text-decoration: none;
+		}
+	}
+
+	code {
+		background-color: var(--inline-code-bg);
+		color: var(--inline-code-color);
+		padding: 0.12rem 0.38rem;
+		border-radius: 0px;
+		border: 1px solid var(--border-hairline);
+		font-size: 0.875em;
+		font-family: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+		&:before,
+		&:after {
+			content: none;
+		}
+
+		counter-reset: line;
+		span.line {
+			&:before {
+				@apply text-white/25 mr-4 w-4 inline-block;
+				content: counter(line);
+				counter-increment: line;
+				direction: rtl;
+			}
+			&:last-child:empty,
+			&:last-child:has(> span:empty:only-child) {
+				display: none;
+			}
+		}
+	}
+
+	.copy-btn {
+		all: initial;
+		position: absolute;
+		top: 0.65rem;
+		right: 0.65rem;
+		width: 2.25rem;
+		height: 2.25rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background-color: var(--bg-surface);
+		border: 1.5px solid var(--border-strong);
+		opacity: 0;
+		cursor: pointer;
+		z-index: 20;
+		transition: opacity 150ms ease, background-color 140ms ease;
+	}
+	.frame:hover .copy-btn {
+		opacity: 1;
+	}
+	.copy-btn:hover {
+		background-color: var(--heat);
+		border-color: var(--heat);
+	}
+
+	.copy-btn-icon {
+		@apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none;
+	}
+	.copy-btn .copy-icon {
+		opacity: 1;
+		fill: var(--ink-primary);
+	}
+	.copy-btn:hover .copy-icon {
+		fill: #f7f5f0;
+	}
+	.copy-btn.success .copy-icon {
+		opacity: 0;
+	}
+	.copy-btn .success-icon {
+		opacity: 0;
+		fill: #f7f5f0;
+	}
+	.copy-btn.success {
+		background-color: var(--cold);
+		border-color: var(--cold);
+		opacity: 1;
+	}
+	.copy-btn.success .success-icon {
+		opacity: 1;
+	}
+
+	.expressive-code {
+		@apply my-6;
+		border: 1px solid var(--border-hairline);
+		::selection {
+			background-color: var(--codeblock-selection);
+		}
+	}
+
+	ul,
+	ol {
+		li::marker {
+			color: var(--heat);
+			font-weight: 700;
+		}
+	}
+
+	/* Airy literary blockquote: left vermilion bar only, no box/fill */
+	blockquote {
+		font-family: "Songti SC", "Noto Serif SC", "STSong", "Source Han Serif SC", Georgia, serif;
+		font-style: normal;
+		font-weight: 400;
+		font-size: 1.06em;
+		line-height: 1.9;
+		color: var(--ink-primary);
+		background: transparent;
+		border: none;
+		border-left: 3px solid var(--heat);
+		padding: 0.2rem 0 0.2rem 1.25rem;
+		margin: 1.65rem 0;
+
+		p {
+			margin: 0;
+		}
+
+		p:before,
+		p:after {
+			content: none;
+		}
+	}
+
+	/* Light cobalt marginalia annotation immediately following a blockquote */
+	blockquote + p:has(> strong:only-child) {
+		margin-top: -0.95rem;
+		margin-left: 0.75rem;
+		margin-bottom: 1.65rem;
+		padding: 0.1rem 0 0.1rem 0.9rem;
+		background: transparent;
+		border: none;
+		border-left: 2px solid var(--cold);
+	}
+
+	blockquote + p > strong:only-child {
+		font-weight: 500;
+		font-size: 0.92em;
+		color: var(--cold);
+		display: inline;
+	}
+	blockquote + p:has(> strong:only-child)::before {
+		content: "注：";
+		font-size: 0.85em;
+		font-weight: 700;
+		color: var(--cold);
+	}
+
+	spoiler {
+		background-color: var(--ink-primary);
+		padding: 0.1rem 0.35rem;
+		transition: all 150ms ease;
+		&:not(:hover) {
+			color: var(--ink-primary);
+			* {
+				color: var(--ink-primary);
+			}
+		}
+		&:hover {
+			background-color: var(--heat-soft);
+			color: var(--ink-primary);
+		}
+	}
+
+	.katex-display-container {
+		max-width: 100%;
+		overflow-x: auto;
+		margin: 1rem 0;
+	}
+
+	img {
+		cursor: zoom-in;
+		border: 1px solid var(--border-hairline);
+	}
+}
 
 .custom-md .post-subtitle {
-    margin: 0 0 1.25rem;
-    font-size: 0.925rem;
-    font-weight: 500;
-    line-height: 1.5;
-    letter-spacing: 0.08em;
-    color: oklch(0.55 0.02 var(--hue));
-}
-
-.dark .custom-md .post-subtitle {
-    color: oklch(0.78 0.02 var(--hue));
-}
-
-/* ---------- 正文开头的目录 ---------- */
-/* 用 <nav class="post-toc"> 写在文章里，链接用 class="no-styling" 避开
-   上面 a:not(.no-styling) 的虚线下划线样式，这里的样式完全自定义。 */
-
-.custom-md .post-toc {
-    margin: 0 0 2rem;
-    padding: 1rem 1.25rem 0.9rem;
-    border-radius: var(--radius-large);
-    background-color: var(--btn-regular-bg);
-}
-
-.custom-md .post-toc-head {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.55rem;
-    font-weight: bold;
-    font-size: 0.95rem;
-}
-
-.custom-md .post-toc-head:before {
-    content: "";
-    width: 0.25rem;
-    height: 1rem;
-    border-radius: 9999px;
-    background-color: var(--primary);
-}
-
-.custom-md .post-toc ol {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: post-toc;
-}
-
-.custom-md .post-toc li {
-    margin: 0;
-    counter-increment: post-toc;
-}
-
-.custom-md .post-toc li a {
-    display: flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    padding: 0.32rem 0.5rem;
-    margin: 0 -0.5rem;
-    border-radius: 0.5rem;
-    font-size: 0.95rem;
-    color: inherit;
-    text-decoration: none;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-/* 序号用等宽数字，两位序号不会把标题挤得参差不齐 */
-.custom-md .post-toc li a:before {
-    content: counter(post-toc, decimal-leading-zero);
-    flex-shrink: 0;
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-    color: var(--primary);
-}
-
-.custom-md .post-toc li a:hover {
-    background-color: var(--btn-regular-bg-hover);
-    color: var(--primary);
-}
-
-.custom-md .post-toc li a:active {
-    background-color: var(--btn-regular-bg);
+	margin: 0 0 1.25rem;
+	font-size: 0.875rem;
+	font-weight: 700;
+	line-height: 1.5;
+	letter-spacing: 0.12em;
+	color: var(--heat);
 }

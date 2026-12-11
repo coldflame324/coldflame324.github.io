@@ -1,0 +1,36 @@
+---
+interface Props {
+	title: string;
+	subtitle?: string;
+	meta?: string;
+	accent?: "heat" | "cold";
+}
+
+const { title, subtitle, meta, accent = "heat" } = Astro.props;
+const accentColor = accent === "cold" ? "var(--cold)" : "var(--heat)";
+---
+
+<section class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] mb-6 onload-animation">
+	<div class="px-5 md:px-8 py-6 md:py-7 relative overflow-hidden">
+		<div
+			class="absolute left-0 top-0 bottom-0 w-1.5"
+			style={`background-color: ${accentColor}`}
+			aria-hidden="true"
+		></div>
+		<div class="flex flex-wrap items-baseline justify-between gap-2">
+			<h1 class="font-display text-[28px] md:text-[36px] leading-tight font-black tracking-tight text-[var(--ink-primary)]">
+				{title}
+			</h1>
+			{meta && (
+				<span class="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
+					{meta}
+				</span>
+			)}
+		</div>
+		{subtitle && (
+			<p class="mt-2.5 text-sm md:text-base text-[var(--ink-muted)] max-w-2xl leading-relaxed">
+				{subtitle}
+			</p>
+		)}
+	</div>
+</section>

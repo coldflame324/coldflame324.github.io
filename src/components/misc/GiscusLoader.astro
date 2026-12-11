@@ -1,12 +1,6 @@
 ---
 /*
- * Giscus 加载器（本身不渲染任何可见内容）。
- *
- * 为什么要单独放在全局布局里：
- * Fuwari 用 Swup 做无刷新切换，Astro 只会把「当前页面用到的组件」里的 script 标签
- * 打包进去。如果加载器写在文章页组件里，访客从首页点进文章时（Swup 只替换
- * main 的内容、不会执行新插入的脚本）加载器根本不会运行，评论区就会一直空着。
- * 放进 Layout 可以保证任意入口进来都有这段脚本。
+ * Giscus 加载器（放在全局 Layout 中以保证任意 Swup 入口都能正确加载并同步主题）。
  */
 ---
 
@@ -14,30 +8,25 @@
 	const CONTAINER_SELECTOR = ".giscus-container";
 
 	function resolveTheme(): string {
-		const stored = localStorage.getItem("theme") || "auto";
-		if (stored === "dark") return "dark";
-		if (stored === "light") return "light";
-		return window.matchMedia("(prefers-color-scheme: dark)").matches
+		return document.documentElement.classList.contains("dark")
 			? "dark"
 			: "light";
 	}
 
 	function syncTheme(retries = 0): void {
+		const theme = resolveTheme();
 		const iframes = document.querySelectorAll<HTMLIFrameElement>(
 			"iframe.giscus-frame",
 		);
-		if (iframes.length === 0 || !iframes[0]?.contentWindow) {
-			// iframe 可能还没渲染出来，稍后重试几次
-			if (retries < 5) {
-				window.setTimeout(() => syncTheme(retries + 1), 400);
-			}
-			return;
-		}
 		for (const iframe of iframes) {
+			iframe.style.colorScheme = theme;
 			iframe.contentWindow?.postMessage(
-				{ giscus: { setConfig: { theme: resolveTheme() } } },
+				{ giscus: { setConfig: { theme } } },
 				"https://giscus.app",
 			);
+		}
+		if ((iframes.length === 0 || !iframes[0]?.contentWindow) && retries < 10) {
+			window.setTimeout(() => syncTheme(retries + 1), 350);
 		}
 	}
 
@@ -47,7 +36,6 @@
 		if (containers.length === 0) return;
 
 		for (const container of containers) {
-			// 已经加载过就跳过，避免重复插入 iframe
 			if (container.dataset.loaded === "true") continue;
 
 			container.innerHTML = "";
@@ -62,7 +50,6 @@
 				"data-category": container.dataset.category,
 				"data-category-id": container.dataset.categoryId,
 				"data-mapping": container.dataset.mapping ?? "pathname",
-				// mapping 为 specific 时用它指定固定的 discussion 标题（留言板用）
 				"data-term": container.dataset.term,
 				"data-strict": container.dataset.strict ?? "0",
 				"data-reactions-enabled": container.dataset.reactionsEnabled ?? "1",
@@ -78,9 +65,21 @@
 
 			container.appendChild(script);
 			container.dataset.loaded = "true";
+
+			// Observe lazy iframe insertion to attach load listener & color-scheme
+			const obs = new MutationObserver(() => {
+				const iframe = container.querySelector<HTMLIFrameElement>(
+					"iframe.giscus-frame",
+				);
+				if (iframe) {
+					iframe.style.colorScheme = resolveTheme();
+					iframe.addEventListener("load", () => syncTheme(), { once: true });
+					obs.disconnect();
+				}
+			});
+			obs.observe(container, { childList: true, subtree: true });
 		}
 
-		// 已经加载过的容器可能只是需要跟着主题变一下
 		syncTheme();
 	}
 
@@ -92,14 +91,32 @@
 
 		loadGiscus();
 
-		// 主题切换（亮 / 暗 / 跟随系统）时让评论区跟着变
 		new MutationObserver(() => syncTheme()).observe(document.documentElement, {
 			attributes: true,
 			attributeFilter: ["class"],
 		});
+		window.addEventListener("theme-change", () => syncTheme());
 		window
 			.matchMedia("(prefers-color-scheme: dark)")
 			.addEventListener("change", () => syncTheme());
+
+		// Sync immediately once Giscus iframe finishes booting / posts a message
+		window.addEventListener("message", (event) => {
+			if (event.origin === "https://giscus.app") {
+				const iframes = document.querySelectorAll<HTMLIFrameElement>(
+					"iframe.giscus-frame",
+				);
+				const theme = resolveTheme();
+				for (const iframe of iframes) {
+					if (iframe.contentWindow === event.source) {
+						iframe.contentWindow?.postMessage(
+							{ giscus: { setConfig: { theme } } },
+							"https://giscus.app",
+						);
+					}
+				}
+			}
+		});
 
 		const swup = (
 			window as unknown as {
@@ -115,7 +132,6 @@
 		setup();
 	} else {
 		document.addEventListener("swup:enable", setup, { once: true });
-		// 兜底：万一 Swup 没有启用，至少也要把评论区加载出来
 		window.setTimeout(() => {
 			if (!document.querySelector("iframe.giscus-frame")) {
 				setup();

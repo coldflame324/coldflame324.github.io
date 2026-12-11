@@ -1,0 +1,194 @@
+---
+import { navBarConfig, siteConfig } from "@/config";
+import { LinkPresets } from "@/constants/link-presets";
+import type { LinkPreset, NavBarLink } from "@/types/config";
+import { pathsEqual, url } from "@/utils/url-utils";
+import BrandMark from "./BrandMark.astro";
+import ThermodynamicSwitch from "./ThermodynamicSwitch.svelte";
+
+const links: NavBarLink[] = navBarConfig.links.map(
+	(item: NavBarLink | LinkPreset): NavBarLink =>
+		typeof item === "number" ? LinkPresets[item] : item,
+);
+
+const currentPath = Astro.url.pathname;
+---
+
+<header
+	id="navbar"
+	class="sticky top-0 z-40 w-full bg-[var(--bg-page)] border-b-[1.5px] border-[var(--border-strong)]"
+>
+	<div class="max-w-[1360px] mx-auto px-3 md:px-6 h-14 flex items-center justify-between gap-2 md:gap-3">
+		<!-- Left: Brand Emblem & Site Title -->
+		<a
+			href={url("/")}
+			class="group flex items-center gap-2.5 shrink-0 min-h-[40px] py-1 pr-1 transition-colors hover:text-[var(--heat)]"
+		>
+			<BrandMark class="w-7 h-7 shrink-0 transition-transform duration-150 group-hover:rotate-6" />
+			<span class="font-display font-black text-sm md:text-base tracking-tight text-[var(--ink-primary)] group-hover:text-[var(--heat)] transition-colors whitespace-nowrap">
+				{siteConfig.title}
+			</span>
+		</a>
+
+		<!-- Center: Structural Navigation (Desktop) -->
+		<nav aria-label="主导航" class="hidden lg:flex items-center text-sm">
+			{links.map((link, idx) => {
+				const targetUrl = link.external ? link.url : url(link.url);
+				const isActive =
+					!link.external &&
+					(pathsEqual(currentPath, targetUrl) ||
+						(targetUrl !== "/" && currentPath.startsWith(targetUrl)));
+				return (
+					<Fragment>
+						{idx > 0 && (
+							<span class="font-mono text-xs text-[var(--ink-muted)]/50 px-2.5 select-none" aria-hidden="true">
+								+
+							</span>
+						)}
+						<a
+							href={targetUrl}
+							target={link.external ? "_blank" : undefined}
+							rel={link.external ? "noopener noreferrer" : undefined}
+							data-nav-link={link.external ? undefined : targetUrl}
+							class:list={[
+								"px-2 py-2 font-bold transition-colors relative whitespace-nowrap",
+								isActive
+									? "text-[var(--heat)]"
+									: "text-[var(--ink-primary)] hover:text-[var(--heat)]",
+							]}
+						>
+							{link.name}
+							<span
+								data-nav-indicator
+								class:list={[
+									"absolute left-2 right-2 bottom-0.5 h-[2px] bg-[var(--heat)] transition-opacity",
+									isActive ? "opacity-100" : "opacity-0",
+								]}
+								aria-hidden="true"
+							></span>
+						</a>
+					</Fragment>
+				);
+			})}
+		</nav>
+
+		<!-- Right: Search + Theme Switch + Mobile Menu -->
+		<div class="flex items-center gap-1.5 md:gap-2 shrink-0">
+			<button
+				type="button"
+				id="cmd-palette-trigger"
+				aria-label="打开站内搜索 (Command+K)"
+				title="站内搜索 (⌘K / /)"
+				class="inline-flex items-center justify-center gap-1.5 min-w-[40px] h-10 border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 sm:px-3 text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)] transition-colors cursor-pointer"
+			>
+				<svg class="w-3.5 h-3.5 shrink-0 sm:hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+					<circle cx="7" cy="7" r="4.5" />
+					<path d="M10.5 10.5 14 14" />
+				</svg>
+				<span class="hidden sm:inline">搜索</span>
+				<kbd class="hidden sm:inline-block px-1 bg-[var(--bg-subtle)] text-[var(--ink-muted)] font-mono text-[11px]">
+					⌘K
+				</kbd>
+			</button>
+
+			<ThermodynamicSwitch client:only="svelte" />
+
+			<button
+				type="button"
+				id="mobile-nav-toggle"
+				aria-label="展开导航菜单"
+				aria-expanded="false"
+				class="lg:hidden inline-flex items-center justify-center min-w-[40px] min-h-[40px] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] font-mono text-sm font-bold text-[var(--ink-primary)] hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)] cursor-pointer"
+			>
+				≡
+			</button>
+		</div>
+	</div>
+
+	<!-- Mobile Navigation Drawer -->
+	<nav
+		id="mobile-nav-drawer"
+		aria-label="移动端导航"
+		class="hidden lg:hidden border-t-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
+	>
+		<div class="max-w-[1360px] mx-auto grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-hairline)] text-sm">
+			{links.map((link) => {
+				const targetUrl = link.external ? link.url : url(link.url);
+				return (
+					<a
+						href={targetUrl}
+						target={link.external ? "_blank" : undefined}
+						rel={link.external ? "noopener noreferrer" : undefined}
+						data-mobile-nav-link
+						class="px-4 min-h-[44px] font-bold text-[var(--ink-primary)] hover:bg-[var(--heat)] hover:text-[#F7F5F0] transition-colors flex items-center justify-between"
+					>
+						<span>{link.name}</span>
+						<span class="text-xs opacity-60">→</span>
+					</a>
+				);
+			})}
+		</div>
+	</nav>
+</header>
+
+<script>
+	function initHeaderControls() {
+		const cmdBtn = document.getElementById("cmd-palette-trigger");
+		cmdBtn?.addEventListener("click", () => {
+			window.dispatchEvent(new CustomEvent("open-command-palette"));
+		});
+
+		const mobileBtn = document.getElementById("mobile-nav-toggle");
+		const drawer = document.getElementById("mobile-nav-drawer");
+		mobileBtn?.addEventListener("click", () => {
+			if (!drawer) return;
+			const isHidden = drawer.classList.toggle("hidden");
+			mobileBtn.setAttribute("aria-expanded", String(!isHidden));
+		});
+
+		drawer?.querySelectorAll("a").forEach((a) => {
+			a.addEventListener("click", () => {
+				drawer.classList.add("hidden");
+				mobileBtn?.setAttribute("aria-expanded", "false");
+			});
+		});
+
+		const updateActiveNav = () => {
+			const path = window.location.pathname;
+			document.querySelectorAll<HTMLAnchorElement>("[data-nav-link]").forEach((el) => {
+				const target = el.dataset.navLink || "/";
+				const active =
+					target === "/"
+						? path === "/" || path === "/index.html"
+						: path.startsWith(target);
+				el.classList.toggle("text-[var(--heat)]", active);
+				el.classList.toggle("text-[var(--ink-primary)]", !active);
+				const bar = el.querySelector("[data-nav-indicator]");
+				if (bar) {
+					bar.classList.toggle("opacity-100", active);
+					bar.classList.toggle("opacity-0", !active);
+				}
+			});
+		};
+
+		const swup = (window as unknown as {
+			swup?: { hooks: { on: (ev: string, cb: () => void) => void } };
+		}).swup;
+		if (swup?.hooks) {
+			swup.hooks.on("page:view", updateActiveNav);
+		} else {
+			document.addEventListener(
+				"swup:enable",
+				() => {
+					const s = (window as unknown as {
+						swup?: { hooks: { on: (ev: string, cb: () => void) => void } };
+					}).swup;
+					s?.hooks.on("page:view", updateActiveNav);
+				},
+				{ once: true },
+			);
+		}
+	}
+
+	initHeaderControls();
+</script>

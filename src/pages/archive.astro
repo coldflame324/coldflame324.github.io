@@ -1,14 +1,148 @@
 ---
-import ArchivePanel from "@components/ArchivePanel.svelte";
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getSortedPostsList } from "../utils/content-utils";
+import PageHeader from "@components/construct/PageHeader.astro";
+import ConstructLayout from "@layouts/ConstructLayout.astro";
+import {
+	getCategoryList,
+	getSortedPostsList,
+	getTagList,
+} from "@utils/content-utils";
+import { getCategoryPolarityColor } from "@utils/polarity";
+import { getPostUrlBySlug, url } from "@utils/url-utils";
 
-const sortedPostsList = await getSortedPostsList();
+const posts = await getSortedPostsList();
+const categories = await getCategoryList();
+const tags = await getTagList();
+
+const groupedMap = new Map<number, typeof posts>();
+for (const post of posts) {
+	const yr = post.data.published.getFullYear();
+	const list = groupedMap.get(yr) ?? [];
+	list.push(post);
+	groupedMap.set(yr, list);
+}
+const yearGroups = Array.from(groupedMap.entries()).sort((a, b) => b[0] - a[0]);
+
+function formatMMDD(date: Date): string {
+	const m = String(date.getMonth() + 1).padStart(2, "0");
+	const d = String(date.getDate()).padStart(2, "0");
+	return `${m}-${d}`;
+}
 ---
 
-<MainGridLayout title={i18n(I18nKey.archive)}>
-    <ArchivePanel sortedPosts={sortedPostsList} client:only="svelte"></ArchivePanel>
-</MainGridLayout>
+<ConstructLayout
+	title="归档"
+	description="按年份、分类与标签编排的文章时间轴"
+>
+	<PageHeader
+		title="归档"
+		meta={`共 ${posts.length} 篇`}
+		subtitle="按年份、分类与标签整理的全部文章。"
+		accent="cold"
+	/>
 
+	<!-- Filter Controls Bar -->
+	<section class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 md:p-5 mb-6 onload-animation">
+		<div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[var(--border-hairline)]">
+			<div class="flex flex-wrap items-center gap-2 text-xs" id="archive-cat-filters">
+				<span class="text-[var(--ink-muted)] font-bold">分类：</span>
+				<a
+					href={url("/archive/")}
+					data-filter-reset
+					class="px-3 min-h-[40px] inline-flex items-center border border-[var(--border-strong)] bg-[var(--ink-primary)] text-[var(--bg-page)] font-bold transition-colors"
+				>
+					全部 ({posts.length})
+				</a>
+				{categories.map((c) => (
+					<a
+						href={`${url("/archive/")}?category=${encodeURIComponent(c.name)}`}
+						data-filter-category={c.name}
+						class="px-3 min-h-[40px] inline-flex items-center border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors"
+					>
+						{c.name} ({c.count})
+					</a>
+				))}
+			</div>
+			<div id="archive-status-label" class="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
+				显示全部 · {posts.length} 篇
+			</div>
+		</div>
+
+		<div class="pt-3 flex flex-wrap items-center gap-2 text-xs" id="archive-tag-filters">
+			<span class="text-[var(--ink-muted)] font-bold">标签：</span>
+			{tags.map((t) => (
+				<a
+					href={`${url("/archive/")}?tag=${encodeURIComponent(t.name)}`}
+					data-filter-tag={t.name}
+					class="px-2.5 min-h-[36px] inline-flex items-center border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:border-[var(--cold)] hover:text-[var(--cold)] transition-colors"
+				>
+					#{t.name}
+				</a>
+			))}
+		</div>
+	</section>
+
+	<!-- SSR Chronological Timeline -->
+	<div id="archive-timeline" class="space-y-6 onload-animation">
+		{yearGroups.map(([year, groupPosts]) => (
+			<section
+				data-year-group={year}
+				class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
+			>
+				<div class="flex items-center justify-between px-5 py-3 border-b-[1.5px] border-[var(--border-strong)] bg-[var(--bg-page)] font-mono">
+					<div class="flex items-center gap-3">
+						<span class="font-display text-xl md:text-2xl font-black text-[var(--ink-primary)] tabular-nums">
+							{year}
+						</span>
+						<span class="inline-block w-2.5 h-2.5 bg-[var(--heat)]" />
+					</div>
+					<span data-year-count class="text-xs text-[var(--ink-muted)] tabular-nums">
+						{groupPosts.length} 篇
+					</span>
+				</div>
+
+				<div class="divide-y divide-[var(--border-hairline)]">
+					{groupPosts.map((post) => {
+						const cat = post.data.category || "未分类";
+						const postTags = post.data.tags || [];
+						const polarity = getCategoryPolarityColor(cat);
+						return (
+							<a
+								href={getPostUrlBySlug(post.slug)}
+								data-archive-row
+								data-category={cat}
+								data-tags={postTags.join("|")}
+								class="group flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-3.5 min-h-[48px] hover:bg-[var(--bg-page)] transition-colors relative"
+							>
+								<div class="flex items-center gap-4 min-w-0">
+									<span
+										class="w-1.5 h-4 shrink-0 transition-transform group-hover:scale-y-125"
+										style={`background-color: ${polarity};`}
+										aria-hidden="true"
+									/>
+									<time class="font-mono text-xs text-[var(--ink-muted)] tabular-nums shrink-0">
+										{formatMMDD(post.data.published)}
+									</time>
+									<span class="font-bold text-sm md:text-base text-[var(--ink-primary)] group-hover:text-[var(--heat)] transition-colors truncate">
+										{post.data.title}
+									</span>
+								</div>
+
+								<div class="flex items-center gap-3 pl-5 sm:pl-0 text-xs shrink-0">
+									<span style={`color: ${polarity};`} class="font-bold">
+										{cat}
+									</span>
+									<span class="hidden md:inline text-[var(--ink-muted)] max-w-[220px] truncate">
+										{postTags.slice(0, 2).map((t) => `#${t}`).join(" ")}
+									</span>
+									<span class="text-[var(--ink-muted)] group-hover:text-[var(--heat)]">
+										→
+									</span>
+								</div>
+							</a>
+						);
+					})}
+				</div>
+			</section>
+		))}
+	</div>
+</ConstructLayout>

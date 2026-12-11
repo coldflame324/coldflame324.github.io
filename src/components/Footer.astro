@@ -1,21 +1,144 @@
 ---
-
-import { profileConfig } from "../config";
-import { url } from "../utils/url-utils";
+import BrandMark from "@components/construct/BrandMark.astro";
+import { profileConfig, siteConfig, visitorStatsConfig } from "@/config";
+import { url } from "@/utils/url-utils";
 
 const currentYear = new Date().getFullYear();
+const { enable: statsEnabled, apiUrl } = visitorStatsConfig;
 ---
 
-<!--<div class="border-t border-[var(&#45;&#45;primary)] mx-16 border-dashed py-8 max-w-[var(&#45;&#45;page-width)] flex flex-col items-center justify-center px-6">-->
-<div class="transition border-t border-black/10 dark:border-white/15 my-10 border-dashed mx-32"></div>
-<!--<div class="transition bg-[oklch(92%_0.01_var(&#45;&#45;hue))] dark:bg-black rounded-2xl py-8 mt-4 mb-8 flex flex-col items-center justify-center px-6">-->
-<div class="transition border-dashed border-[oklch(85%_0.01_var(--hue))] dark:border-white/15 rounded-2xl mb-12 flex flex-col items-center justify-center px-6">
-    <div class="transition text-50 text-sm text-center">
-        &copy; <span id="copyright-year">{currentYear}</span> {profileConfig.name}. All Rights Reserved. /
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href={url('rss.xml')}>RSS</a> /
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href={url('sitemap-index.xml')}>Sitemap</a><br>
-        Powered by
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href="https://astro.build">Astro</a> &
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href="https://github.com/saicaca/fuwari">Fuwari</a>
-    </div>
-</div>
+<footer class="mt-8 md:mt-10 border-t-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]">
+	<div class="max-w-[1360px] mx-auto px-4 md:px-6 py-7">
+		<div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+			<!-- Colophon -->
+			<div class="md:col-span-5 flex items-start gap-3">
+				<BrandMark class="w-8 h-8 shrink-0 mt-0.5" />
+				<div>
+					<div class="font-display font-bold text-sm text-[var(--ink-primary)]">
+						{siteConfig.title}
+					</div>
+					<p class="font-mono text-xs text-[var(--ink-muted)] mt-1">
+						&copy; {currentYear} {profileConfig.name}
+					</p>
+					<p class="text-xs text-[var(--ink-muted)] mt-1">
+						一边是余烬的暖，一边是碎冰的凉。 · Powered by{" "}
+						<a href="https://astro.build" target="_blank" rel="noopener noreferrer" class="underline decoration-[var(--border-hairline)] hover:text-[var(--heat)]">
+							Astro
+						</a>
+					</p>
+				</div>
+			</div>
+
+			<!-- Keyboard Shortcuts -->
+			<div class="md:col-span-3 font-mono text-xs text-[var(--ink-muted)] space-y-1.5">
+				<div class="flex flex-wrap gap-x-3 gap-y-1">
+					<span><kbd class="px-1 border border-[var(--border-hairline)] text-[var(--ink-primary)]">⌘K</kbd> 搜索</span>
+					<span><kbd class="px-1 border border-[var(--border-hairline)] text-[var(--ink-primary)]">T</kbd> 主题</span>
+					<span><kbd class="px-1 border border-[var(--border-hairline)] text-[var(--ink-primary)]">G</kbd> 顶部</span>
+				</div>
+				{statsEnabled && (
+					<div
+						id="footer-telemetry"
+						data-api-url={apiUrl}
+						class="hidden pt-1 text-xs text-[var(--ink-muted)] tabular-nums"
+					>
+						访客 <span data-stat="uv" class="text-[var(--ink-primary)] font-bold mx-0.5">0</span>
+						· 浏览 <span data-stat="pv" class="text-[var(--ink-primary)] font-bold ml-0.5">0</span>
+					</div>
+				)}
+			</div>
+
+			<!-- Endpoints (single line on desktop) -->
+			<div class="md:col-span-4 flex flex-wrap md:flex-nowrap md:justify-end gap-2 font-mono text-xs">
+				<a href={url("/rss.xml")} target="_blank" class="btn-construct min-h-[40px] whitespace-nowrap">
+					RSS
+				</a>
+				<a href={url("/sitemap-index.xml")} target="_blank" class="btn-construct min-h-[40px] whitespace-nowrap">
+					Sitemap
+				</a>
+				{profileConfig.links.map((item) => (
+					<a href={item.url} target="_blank" rel="noopener noreferrer" class="btn-construct min-h-[40px] whitespace-nowrap">
+						{item.name}
+					</a>
+				))}
+			</div>
+		</div>
+	</div>
+</footer>
+
+<script>
+	const el = document.getElementById("footer-telemetry");
+	const apiUrl = el?.dataset.apiUrl;
+	const FLAG = "__coldflameTelemetryStarted";
+	const CACHE_KEY = "visitorStatsCache";
+
+	function isLocalHost(): boolean {
+		const h = location.hostname;
+		return (
+			h === "localhost" ||
+			h === "127.0.0.1" ||
+			h === "::1" ||
+			h === "[::1]" ||
+			h.endsWith(".local") ||
+			h.endsWith(".localhost")
+		);
+	}
+
+	function revealStats(uv: number, pv: number) {
+		if (!el) return;
+		const uvEl = el.querySelector('[data-stat="uv"]');
+		const pvEl = el.querySelector('[data-stat="pv"]');
+		if (uvEl) uvEl.textContent = uv.toLocaleString();
+		if (pvEl) pvEl.textContent = pv.toLocaleString();
+		el.classList.remove("hidden");
+	}
+
+	async function pingStats() {
+		if (!el || !apiUrl || isLocalHost()) return;
+		const uvCookie = `vercount_uv_${location.host.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+		const isNewUv = !document.cookie.split("; ").includes(`${uvCookie}=1`);
+		try {
+			const res = await fetch(apiUrl, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ url: location.href.split("#")[0], isNewUv }),
+			});
+			if (!res.ok) return;
+			const payload = await res.json();
+			const data = payload?.data ?? payload;
+			if (typeof data?.site_uv !== "number" || typeof data?.site_pv !== "number") return;
+			if (isNewUv) {
+				document.cookie = `${uvCookie}=1; path=/; max-age=31536000; samesite=lax`;
+			}
+			try {
+				localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data }));
+			} catch {}
+			revealStats(data.site_uv, data.site_pv);
+		} catch {
+			// remain silently hidden on network error
+		}
+	}
+
+	const winFlags = window as unknown as Record<string, unknown>;
+	if (el && winFlags[FLAG] !== true) {
+		winFlags[FLAG] = true;
+		void pingStats();
+		const swup = (window as unknown as {
+			swup?: { hooks: { on: (ev: string, cb: () => void) => void } };
+		}).swup;
+		if (swup?.hooks) {
+			swup.hooks.on("page:view", () => void pingStats());
+		} else {
+			document.addEventListener(
+				"swup:enable",
+				() => {
+					const s = (window as unknown as {
+						swup?: { hooks: { on: (ev: string, cb: () => void) => void } };
+					}).swup;
+					s?.hooks.on("page:view", () => void pingStats());
+				},
+				{ once: true },
+			);
+		}
+	}
+</script>

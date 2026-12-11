@@ -1,195 +1,166 @@
+@tailwind base;
 @tailwind components;
+@tailwind utilities;
+
+@layer base {
+	html {
+		background-color: var(--bg-page);
+		color: var(--ink-primary);
+		scroll-behavior: smooth;
+		text-autospace: normal;
+		text-spacing-trim: trim-start;
+	}
+
+	body {
+		background-color: var(--bg-page);
+		color: var(--ink-primary);
+		min-height: 100vh;
+		font-feature-settings: "tnum" 0;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	::selection {
+		background-color: var(--selection-bg);
+		color: var(--ink-primary);
+	}
+
+	/* Sleek native industrial scrollbar */
+	::-webkit-scrollbar {
+		width: 8px;
+		height: 8px;
+	}
+	::-webkit-scrollbar-track {
+		background: var(--bg-page);
+	}
+	::-webkit-scrollbar-thumb {
+		background: var(--border-hairline);
+	}
+	::-webkit-scrollbar-thumb:hover {
+		background: var(--heat);
+	}
+}
 
 @layer components {
-    .card-base {
-        @apply rounded-[var(--radius-large)] overflow-hidden bg-[var(--card-bg)] transition;
-    }
-    h1, h2, h3, h4, h5, h6, p, a, span, li, ul, ol, blockquote, code, pre, table, th, td, strong {
-        @apply transition;
-    }
-    .card-shadow {
-        @apply drop-shadow-[0_2px_4px_rgba(0,0,0,0.005)]
-    }
-    .expand-animation {
-        @apply relative before:ease-out before:transition active:bg-none hover:before:bg-[var(--btn-plain-bg-hover)] active:before:bg-[var(--btn-plain-bg-active)] z-0
-        before:absolute before:rounded-[inherit] before:inset-0 before:scale-[0.85] hover:before:scale-100 before:-z-10
-    }
-    .link {
-        @apply transition rounded-md p-1 -m-1 expand-animation;
-    }
-    .link-lg {
-        @apply transition rounded-md p-1.5 -m-1.5 expand-animation;
-    }
-    .float-panel {
-        @apply top-[5.25rem] rounded-[var(--radius-large)] overflow-hidden bg-[var(--float-panel-bg)] transition shadow-xl dark:shadow-none
-    }
-    .float-panel-closed {
-        @apply -translate-y-1 opacity-0 pointer-events-none
-    }
-    .search-panel mark {
-        @apply bg-transparent text-[var(--primary)]
-    }
+	.frame-border {
+		border: 1.5px solid var(--border-strong);
+	}
 
-    .btn-card {
-        @apply transition flex items-center justify-center bg-[var(--card-bg)] hover:bg-[var(--btn-card-bg-hover)]
-        active:bg-[var(--btn-card-bg-active)]
-    }
-    .btn-card.disabled {
-        @apply pointer-events-none text-black/10 dark:text-white/10
-    }
-    .btn-plain {
-        @apply transition relative flex items-center justify-center bg-none
-        text-black/75 hover:text-[var(--primary)] dark:text-white/75 dark:hover:text-[var(--primary)];
-        &:not(.scale-animation) {
-            @apply hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]
-        }
-        &.scale-animation {
-            @apply expand-animation;
-            &.current-theme-btn {
-                @apply before:scale-100 before:opacity-100 before:bg-[var(--btn-plain-bg-hover)] text-[var(--primary)]
-            }
-        }
-    }
-    .btn-regular {
-        @apply transition flex items-center justify-center bg-[var(--btn-regular-bg)] hover:bg-[var(--btn-regular-bg-hover)] active:bg-[var(--btn-regular-bg-active)]
-        text-[var(--btn-content)] dark:text-white/75
-    }
+	.hairline-border {
+		border: 1px solid var(--border-hairline);
+	}
 
-    .link-underline {
-        @apply transition underline decoration-2 decoration-dashed decoration-[var(--link-underline)]
-        hover:decoration-[var(--link-hover)] active:decoration-[var(--link-active)] underline-offset-[0.25rem]
-    }
+	.arch-grid-bg {
+		background-image:
+			linear-gradient(to right, var(--border-hairline) 1px, transparent 1px),
+			linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
+		background-size: 32px 32px;
+	}
 
-    .toc-hide,
-    .toc-not-ready {
-        @apply opacity-0 pointer-events-none
-    }
+	.kinetic-hover {
+		transition:
+			transform 150ms cubic-bezier(0.2, 0.9, 0.2, 1),
+			background-color 150ms ease,
+			color 150ms ease,
+			border-color 150ms ease;
+	}
+	.kinetic-hover:hover {
+		transform: translate(-2px, -2px);
+	}
+	.kinetic-hover:active {
+		transform: translate(0, 0);
+	}
 
-    #toc-inner-wrapper {
-        mask-image: linear-gradient(to bottom, transparent 0%, black 2rem, black calc(100% - 2rem), transparent 100%);
-    }
+	.btn-construct {
+		@apply inline-flex items-center justify-center gap-2 px-3 py-1.5 font-mono text-xs uppercase tracking-wider cursor-pointer select-none;
+		border: 1.5px solid var(--border-strong);
+		background-color: var(--bg-surface);
+		color: var(--ink-primary);
+		transition:
+			background-color 140ms ease,
+			color 140ms ease,
+			border-color 140ms ease,
+			transform 140ms cubic-bezier(0.2, 0.9, 0.2, 1);
+	}
+	.btn-construct:hover {
+		background-color: var(--ink-primary);
+		color: var(--bg-page);
+	}
+	.btn-construct:active {
+		transform: translateY(1px);
+	}
 
-    .hide-scrollbar {
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-    }
-    .hide-scrollbar::-webkit-scrollbar {
-        display: none;
-    }
-
-    .text-90 {
-        @apply text-black/90 dark:text-white/90
-    }
-    .text-75 {
-        @apply text-black/75 dark:text-white/75
-    }
-    .text-50 {
-        @apply text-black/50 dark:text-white/50
-    }
-    .text-30 {
-        @apply text-black/30 dark:text-white/30
-    }
-    .text-25 {
-        @apply text-black/25 dark:text-white/25
-    }
-
-    .meta-icon {
-        @apply w-8 h-8 transition rounded-md flex items-center justify-center bg-[var(--btn-regular-bg)]
-        text-[var(--btn-content)] mr-2
-    }
-    .with-divider {
-        @apply before:content-['/'] before:ml-1.5 before:mr-1.5 before:text-[var(--meta-divider)] before:text-sm
-        before:font-medium before:first-of-type:hidden before:transition
-    }
-
-    .btn-regular-dark {
-        @apply flex items-center justify-center
-        bg-[oklch(0.45_0.01_var(--hue))] hover:bg-[oklch(0.50_0.01_var(--hue))] active:bg-[oklch(0.55_0.01_var(--hue))]
-        dark:bg-[oklch(0.30_0.02_var(--hue))] dark:hover:bg-[oklch(0.35_0.03_var(--hue))] dark:active:bg-[oklch(0.40_0.03_var(--hue))]
-    }
-    .btn-regular-dark.success {
-        @apply bg-[oklch(0.75_0.14_var(--hue))] dark:bg-[oklch(0.75_0.14_var(--hue))]
-    }
+	.btn-construct-heat {
+		border-color: var(--heat);
+		background-color: var(--heat);
+		color: #f7f5f0;
+	}
+	.btn-construct-heat:hover {
+		background-color: var(--ink-primary);
+		border-color: var(--ink-primary);
+		color: var(--bg-page);
+	}
 }
 
-.custom-md img, #post-cover img {
-    @apply cursor-zoom-in
+/* Subtle tactile paper/screenprint grain */
+.paper-grain {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	pointer-events: none;
+	opacity: 0.028;
+	background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-::selection {
-    background-color: var(--selection-bg)
+/* Constructivist diagonal wedge theme wipe */
+#theme-wipe {
+	position: fixed;
+	inset: 0;
+	z-index: 90;
+	pointer-events: none;
+	opacity: 0;
+	background: var(--heat);
+	clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+}
+#theme-wipe.wiping {
+	animation: construct-wipe 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes construct-wipe {
+	0% {
+		opacity: 0.9;
+		clip-path: polygon(0 0, 18% 0, 0 100%, 0 100%);
+	}
+	55% {
+		opacity: 0.75;
+		clip-path: polygon(0 0, 115% 0, 92% 100%, 0 100%);
+	}
+	100% {
+		opacity: 0;
+		clip-path: polygon(100% 0, 115% 0, 100% 100%, 82% 100%);
+	}
 }
 
-.dash-line {
-    position: relative;
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+	#theme-wipe.wiping {
+		animation: none;
+	}
+	.kinetic-hover:hover {
+		transform: none;
+	}
 }
 
-.dash-line::before {
-    content: "";
-    position: absolute;
-    width: 10%;
-    height: 100%;
-    left: calc(50% - 1px);
-    border-left: 2px dashed var(--line-color);
-    pointer-events: none;
-    transition: all 0.3s;
-    transform: translateY(-50%);
-}
-
-.collapsed {
-    height: var(--collapsedHeight);
-}
-
-.custom-md spoiler {
-  @apply bg-[var(--codeblock-bg)] hover:bg-transparent px-1 py-0.5 overflow-hidden rounded-md transition-all duration-150;
-
-  &:not(:hover) {
-    color: var(--codeblock-bg);
-    * {
-        color: var(--codeblock-bg);
-    }
-  }
-}
-
-/* ---------- 中文排版微调 ---------- */
-
-/* 在中日韩文字与西文/数字之间自动留一点间距（Chrome 123+ 支持，不支持的浏览器会直接忽略该声明） */
-html {
-    text-autospace: normal;
-    /* CJK 标点压缩：把行首的开引号、括号收成半宽，避免版心右侧出现一块突兀的空白。
-       需要字体本身带 halt 或 chws 特性才会生效，否则浏览器会忽略整条声明。 */
-    text-spacing-trim: trim-start;
-}
-
-/* 中文词间没有空格做分隔，行距比英文需要更松一点才好读；
-   text-wrap: pretty 用来减少末行只剩一两个字的情况。 */
+/* ---------- 中文排版精修 ---------- */
 .custom-md p,
 .custom-md li,
 .custom-md blockquote {
-    line-height: 1.85;
-    text-wrap: pretty;
+	line-height: 1.88;
+	text-wrap: pretty;
 }
 
-/* 标题用 balance 让多行标题的两行长度更接近 */
 .custom-md h1,
 .custom-md h2,
 .custom-md h3 {
-    text-wrap: balance;
-}
-
-/* 引文与紧随其后的批注（整段加粗）是一组，拉近两者的间距；
-   用 :has() 判断，浏览器不支持时只是保持默认间距，不影响可读性。 */
-.custom-md blockquote + p:has(> strong:only-child) {
-    margin-top: -0.5em;
-}
-
-/* 批注降一档：字号略小、颜色转淡，让引文保持主角地位 */
-.custom-md blockquote + p > strong:only-child {
-    font-weight: 600;
-    font-size: 0.95em;
-    color: oklch(0.55 0.02 var(--hue));
-}
-
-.dark .custom-md blockquote + p > strong:only-child {
-    color: oklch(0.78 0.02 var(--hue));
+	text-wrap: balance;
 }

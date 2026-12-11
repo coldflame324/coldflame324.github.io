@@ -72,44 +72,45 @@
         background: var(--admonitions-color-caution)
 
   img
-    border-radius: 0.75rem
+    border-radius: 0px
 
   hr
-    border-color: var(--line-divider)
-    border-style: dashed
+    border-color: var(--border-hairline)
+    border-style: solid
 
   iframe
-    border-radius: 0.75rem
+    border-radius: 0px
     margin-left: auto
     margin-right: auto
     max-width: 100%
 
 a.card-github
   display: block
-  background: var(--license-block-bg)
+  background: var(--bg-surface)
+  border: 1.5px solid var(--border-strong)
   position: relative
-  margin: 0.5rem 0
-  padding: 1.1rem 1.5rem 1.1rem 1.5rem
-  color: var(--tw-prose-body)
-  border-radius: var(--radius-large)
+  margin: 0.75rem 0
+  padding: 1.1rem 1.5rem
+  color: var(--ink-primary)
+  border-radius: 0px
   text-decoration-thickness: 0px
   text-decoration-line: none
 
   &:hover
-    background-color: var(--btn-regular-bg-hover)
+    background-color: var(--bg-subtle)
 
     .gc-titlebar
-      color: var(--btn-content)
+      color: var(--heat)
 
     .gc-stars, .gc-forks, .gc-license, .gc-description
-      color: var(--tw-prose-headings)
+      color: var(--ink-primary)
 
       &:before
-        background-color: var(--tw-prose-headings)
+        background-color: var(--ink-primary)
 
   &:active
-    scale: .98
-    background-color: var(--btn-regular-bg-active);
+    transform: translateY(1px)
+    background-color: var(--bg-subtle)
 
   .gc-titlebar
     display: flex
@@ -142,9 +143,9 @@ a.card-github
       width: 1.5rem
       height: 1.5rem
       margin-top: -0.1rem
-      background-color: var(--primary)
+      background-color: var(--cold)
       background-size: cover
-      border-radius: 50%
+      border-radius: 0px
 
   .gc-description
     margin-bottom: 0.7rem

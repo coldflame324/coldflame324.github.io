@@ -1,0 +1,266 @@
+---
+import ConstructivistArt from "@components/construct/ConstructivistArt.astro";
+import ProunStage from "@components/construct/ProunStage.svelte";
+import Pagination from "@components/control/Pagination.astro";
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
+import ConstructLayout from "@layouts/ConstructLayout.astro";
+import { getCategoryList, getSortedPosts } from "@utils/content-utils";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
+import { getCategoryPolarityColor } from "@utils/polarity";
+import { getCategoryUrl, getPostUrlBySlug, url } from "@utils/url-utils";
+import type { GetStaticPaths } from "astro";
+import { profileConfig } from "@/config";
+import { PAGE_SIZE } from "@/constants/constants";
+
+export const getStaticPaths = (async ({ paginate }) => {
+	const allBlogPosts = await getSortedPosts();
+	return paginate(allBlogPosts, { pageSize: PAGE_SIZE });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+const categories = await getCategoryList();
+
+const renderedEntries = await Promise.all(
+	page.data.map(async (entry, idx) => {
+		const { remarkPluginFrontmatter } = await entry.render();
+		const displayNo = String(page.total - (page.start + idx)).padStart(2, "0");
+		return {
+			entry,
+			displayNo,
+			words: Number(remarkPluginFrontmatter.words || 0),
+			minutes: Number(remarkPluginFrontmatter.minutes || 1),
+			excerpt: String(remarkPluginFrontmatter.excerpt || ""),
+		};
+	}),
+);
+
+const totalWords = renderedEntries.reduce((sum, item) => sum + item.words, 0);
+---
+
+<ConstructLayout>
+	{page.currentPage === 1 && (
+		<section class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] mb-6 md:mb-8 onload-animation">
+			<div class="grid grid-cols-1 lg:grid-cols-12">
+				<!-- Left Column: Monumental Title + Compact Author Row -->
+				<div class="lg:col-span-5 flex flex-col justify-between lg:border-r-[1.5px] border-[var(--border-strong)]">
+					<div class="p-4 sm:p-6 md:p-7 relative overflow-hidden border-b border-[var(--border-hairline)]">
+						<div class="flex items-center justify-between font-mono text-xs text-[var(--ink-muted)] mb-3 md:mb-5 whitespace-nowrap">
+							<span>个人博客</span>
+							<span class="tabular-nums">共 {page.total} 篇 · {totalWords.toLocaleString()} 字</span>
+						</div>
+
+						<!-- Monumental Title with Diagonal Red Wedge -->
+						<div class="relative py-1.5">
+							<div
+								class="absolute -left-6 right-4 top-1/2 -translate-y-1/2 h-4 sm:h-5 md:h-6 bg-[var(--heat)] -rotate-[9deg] pointer-events-none"
+								aria-hidden="true"
+							></div>
+							<h1 class="font-display relative z-10 text-[34px] sm:text-[44px] xl:text-[52px] font-black tracking-tight leading-[1.06] text-[var(--ink-primary)]">
+								篝火边，<br />冷饮摊
+							</h1>
+						</div>
+
+						<p class="relative z-10 mt-3 text-sm text-[var(--ink-muted)] leading-relaxed">
+							一边是余烬的暖，一边是碎冰的凉。
+						</p>
+					</div>
+
+					<!-- Author Cell: Ultra-compact single row on 390px mobile, balanced on desktop -->
+					<div class="p-4 sm:p-5 md:p-6 bg-[var(--bg-page)]/45">
+						<div class="flex items-center gap-3.5 sm:gap-4">
+							<a
+								href={url("/about/")}
+								aria-label="关于寒火"
+								class="group relative w-14 h-14 sm:w-20 sm:h-20 md:w-24 md:h-24 shrink-0 border-[1.5px] border-[var(--border-strong)] p-1 bg-[var(--bg-surface)] transition-colors hover:border-[var(--cold)]"
+							>
+								<ImageWrapper
+									src={profileConfig.avatar || ""}
+									alt={`${profileConfig.name}头像`}
+									class="w-full h-full grayscale-[8%] contrast-[1.04] group-hover:scale-[1.03] transition-transform duration-200"
+									widths={[128, 192, 256, 384]}
+									sizes="(min-width: 640px) 96px, 56px"
+								/>
+							</a>
+
+							<div class="flex-1 min-w-0">
+								<div class="flex items-center justify-between gap-2">
+									<span class="font-display font-black text-base sm:text-lg text-[var(--ink-primary)]">
+										{profileConfig.name}
+									</span>
+									<div class="flex items-center gap-1.5 sm:hidden text-xs font-bold">
+										{profileConfig.links.map((item) => (
+											<a
+												href={item.url}
+												target="_blank"
+												rel="noopener noreferrer"
+												class="px-2 py-2 border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-[40px] inline-flex items-center"
+											>
+												{item.name}
+											</a>
+										))}
+									</div>
+								</div>
+								<p class="mt-1 text-xs sm:text-sm text-[var(--ink-secondary)] leading-snug line-clamp-2">
+									{profileConfig.bio}
+								</p>
+								<div class="hidden sm:flex flex-wrap gap-2 mt-3 text-xs font-bold">
+									{profileConfig.links.map((item) => (
+										<a
+											href={item.url}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="btn-construct"
+										>
+											<span>{item.name}</span>
+											<span class="text-[var(--heat)]">↗</span>
+										</a>
+									))}
+									<a href={url("/about/")} class="btn-construct">
+										<span>关于</span>
+										<span>→</span>
+									</a>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Right Column: Flat Unlit Constructivist 3D Stage (Desktop >= 1024px only) -->
+				<div class="hidden lg:block lg:col-span-7 min-h-[420px]">
+					<ProunStage client:only="svelte" />
+				</div>
+			</div>
+		</section>
+	)}
+
+	<!-- Section Header -->
+	<div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-5 border-b-[1.5px] border-[var(--border-strong)]">
+		<div class="flex items-center gap-2.5">
+			<span class="inline-block w-2.5 h-2.5 bg-[var(--ink-primary)]" aria-hidden="true"></span>
+			<h2 class="font-display text-xl font-black tracking-tight text-[var(--ink-primary)]">
+				文章
+			</h2>
+			<span class="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
+				({page.total})
+			</span>
+		</div>
+
+		<div class="flex flex-wrap items-center gap-1.5 text-xs">
+			<a href={url("/archive/")} class="px-2.5 min-h-[36px] inline-flex items-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-bold hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)] transition-colors">
+				全部 ({page.total})
+			</a>
+			{categories.map((cat) => (
+				<a
+					href={cat.url || getCategoryUrl(cat.name)}
+					class="px-2.5 min-h-[36px] inline-flex items-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:text-[var(--heat)] transition-colors"
+				>
+					{cat.name} ({cat.count})
+				</a>
+			))}
+		</div>
+	</div>
+
+	<!-- Constructivist Article Grid -->
+	<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l-[1.5px] border-t-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] onload-animation">
+		{renderedEntries.map(({ entry, displayNo, words, minutes, excerpt }) => {
+			const postUrl = getPostUrlBySlug(entry.slug);
+			const cat = entry.data.category || "归档";
+			const polarity = getCategoryPolarityColor(cat);
+
+			return (
+				<article class="group relative border-r-[1.5px] border-b-[1.5px] border-[var(--border-strong)] flex flex-col justify-between transition-colors hover:bg-[var(--bg-page)]/70">
+					{/* Left Polarity Bar */}
+					<div
+						class="absolute left-0 top-0 bottom-0 w-1 z-10 transition-all duration-150 group-hover:w-1.5"
+						style={`background-color: ${polarity};`}
+						aria-hidden="true"
+					></div>
+
+					<div>
+						{/* Top Full-Width Constructivist Card Cover */}
+						<div class="h-32 sm:h-36 border-b-[1.5px] border-[var(--border-strong)] overflow-hidden">
+							<ConstructivistArt
+								slug={entry.slug}
+								category={entry.data.category}
+								variant="card"
+								index={Number(displayNo)}
+								class="group-hover:scale-[1.02] transition-transform duration-200"
+							/>
+						</div>
+
+						<div class="p-5 md:p-6">
+							<div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-hairline)] font-mono text-xs">
+								<div class="flex items-center gap-2">
+									<span class="px-1.5 py-0.5 font-bold bg-[var(--ink-primary)] text-[var(--bg-page)] group-hover:bg-[var(--heat)] group-hover:text-[#F7F5F0] transition-colors tabular-nums">
+										{displayNo}
+									</span>
+									<span class="font-bold" style={`color: ${polarity};`}>
+										{cat}
+									</span>
+								</div>
+								<time class="text-[var(--ink-muted)] tabular-nums">
+									{formatDateToYYYYMMDD(entry.data.published)}
+								</time>
+							</div>
+
+							<h3 class="font-display text-xl font-black tracking-tight leading-snug text-[var(--ink-primary)] group-hover:text-[var(--heat)] transition-colors">
+								<a href={postUrl} class="after:absolute after:inset-0">
+									{entry.data.title}
+								</a>
+							</h3>
+
+							<p class="mt-2.5 text-sm text-[var(--ink-secondary)] leading-relaxed line-clamp-2">
+								{entry.data.description || excerpt}
+							</p>
+
+							{entry.data.tags && entry.data.tags.length > 0 && (
+								<div class="relative z-10 mt-3.5 flex flex-wrap gap-1.5 text-xs">
+									{entry.data.tags.slice(0, 2).map((tag) => (
+										<span class="px-2 py-0.5 border border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-page)]/60">
+											#{tag}
+										</span>
+									))}
+								</div>
+							)}
+						</div>
+					</div>
+
+					<div class="px-5 md:px-6 pb-4 pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between font-mono text-xs text-[var(--ink-muted)] tabular-nums">
+						<span>{words} 字 · {minutes} 分钟</span>
+						<span class="font-bold text-[var(--ink-primary)] group-hover:text-[var(--heat)] transition-colors">
+							阅读 →
+						</span>
+					</div>
+				</article>
+			);
+		})}
+
+		{renderedEntries.length % 3 !== 0 && (
+			<div
+				class:list={[
+					"hidden lg:flex flex-col justify-between border-r-[1.5px] border-b-[1.5px] border-[var(--border-strong)] p-6 arch-grid-bg",
+					renderedEntries.length % 3 === 1 ? "lg:col-span-2" : "lg:col-span-1",
+				]}
+			>
+				<div class="my-auto py-4">
+					<p class="font-display text-lg font-bold text-[var(--ink-primary)]">
+						「在篝火边支了个冷饮摊，随便写点东西。」
+					</p>
+					<p class="mt-2 text-sm text-[var(--ink-muted)] max-w-md leading-relaxed">
+						读书笔记、游戏杂谈与技术随想持续更新中。
+					</p>
+				</div>
+				<div class="flex items-center gap-2.5 text-xs font-bold">
+					<a href={url("/archive/")} class="btn-construct min-h-[40px]">
+						全部归档 →
+					</a>
+					<a href={url("/rss.xml")} target="_blank" class="btn-construct btn-construct-heat min-h-[40px]">
+						RSS 订阅
+					</a>
+				</div>
+			</div>
+		)}
+	</div>
+
+	<Pagination page={page} />
+</ConstructLayout>

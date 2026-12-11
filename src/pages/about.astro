@@ -1,31 +1,36 @@
 ---
-
 import { getEntry, render } from "astro:content";
+import PageHeader from "@components/construct/PageHeader.astro";
 import KatexStyles from "@components/misc/KatexStyles.astro";
 import Markdown from "@components/misc/Markdown.astro";
+import ConstructLayout from "@layouts/ConstructLayout.astro";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
-import MainGridLayout from "../layouts/MainGridLayout.astro";
 
 const aboutPost = await getEntry("spec", "about");
-
 if (!aboutPost) {
 	throw new Error("About page content not found");
 }
 
 const { Content, remarkPluginFrontmatter } = await render(aboutPost);
-
-// 「关于」页也是 markdown，万一以后在里面写了公式，KaTeX 样式同样得跟上，
-// 否则会渲染出没有样式的公式（判定逻辑见 src/plugins/remark-has-math.mjs）。
 const hasMath = remarkPluginFrontmatter.hasMath;
 ---
-<MainGridLayout title={i18n(I18nKey.about)} description={i18n(I18nKey.about)}>
-    {hasMath && <Fragment slot="head"><KatexStyles /></Fragment>}
-    <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
-        <div class="card-base z-10 px-9 py-6 relative w-full ">
-            <Markdown class="mt-2">
-                <Content />
-            </Markdown>
-        </div>
-    </div>
-</MainGridLayout>
+
+<ConstructLayout
+	title={i18n(I18nKey.about)}
+	description="关于寒火与「篝火边，冷饮摊」"
+>
+	{hasMath && <Fragment slot="head"><KatexStyles /></Fragment>}
+
+	<PageHeader
+		title={i18n(I18nKey.about)}
+		subtitle="关于「篝火边，冷饮摊」与站主寒火。"
+		accent="heat"
+	/>
+
+	<article class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 md:px-10 py-8 md:py-10 onload-animation">
+		<Markdown class="max-w-[68ch] mx-auto">
+			<Content />
+		</Markdown>
+	</article>
+</ConstructLayout>

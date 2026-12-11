@@ -14,17 +14,17 @@ export const siteConfig: SiteConfig = {
 	subtitle: "寒火的个人博客",
 	lang: "zh_CN", // Language code, e.g. 'en', 'zh_CN', 'ja', etc.
 	themeColor: {
-		hue: 265, // Default hue for the theme color, from 0 to 360. e.g. red: 0, teal: 200, cyan: 250, pink: 345
-		fixed: false, // Hide the theme color picker for visitors
+		hue: 12,
+		fixed: true,
 	},
 	banner: {
-		enable: true,
-		src: "assets/images/banner.png", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
-		position: "center", // Equivalent to object-position, only supports 'top', 'center', 'bottom'. 'center' by default
+		enable: false,
+		src: "",
+		position: "center",
 		credit: {
-			enable: false, // Display the credit text of the banner image
-			text: "", // Credit text to be displayed
-			url: "", // (Optional) URL link to the original artwork or artist's page
+			enable: false,
+			text: "",
+			url: "",
 		},
 	},
 	toc: {
@@ -33,8 +33,7 @@ export const siteConfig: SiteConfig = {
 	},
 	favicon: [
 		{
-			src: "/favicon/campfire-32.png", // Path of the favicon, relative to the /public directory
-			sizes: "32x32", // (Optional) Size of the favicon, set only if you have favicons of different sizes
+			src: "/favicon/construct.svg",
 		},
 		{
 			src: "/favicon/campfire-180.png",
@@ -45,27 +44,17 @@ export const siteConfig: SiteConfig = {
 
 export const navBarConfig: NavBarConfig = {
 	links: [
-		{
-			name: "观山杯",
-			url: "/",
-			noSwup: true,
-		},
 		LinkPreset.Home,
 		LinkPreset.Archive,
 		{
 			name: "友链",
-			url: "/friends/", // Internal links should not include the base path, as it is automatically added
+			url: "/friends/",
 		},
 		{
 			name: "留言板",
 			url: "/guestbook/",
 		},
 		LinkPreset.About,
-		{
-			name: "Bilibili",
-			url: "https://space.bilibili.com/11726828",
-			external: true, // Show an external link icon and will open in a new tab
-		},
 	],
 };
 

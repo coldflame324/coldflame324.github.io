@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .bg { fill: #EFECE6; }
+    .mono { fill: #111214; }
+    .heat { fill: #E63218; }
+    .cold { fill: #1342D8; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0B0C0E; }
+      .mono { fill: #F2EFE9; }
+      .heat { fill: #FF4524; }
+      .cold { fill: #3B74FF; }
+    }
+  </style>
+  <rect class="bg" width="32" height="32"/>
+  <rect class="mono" x="4" y="4" width="7" height="24"/>
+  <polygon class="heat" points="8,24 27,5 28,11 12,26"/>
+  <rect class="cold" x="19" y="19" width="9" height="9"/>
+</svg>
