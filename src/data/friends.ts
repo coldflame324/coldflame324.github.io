@@ -55,4 +55,11 @@ export const friends: Friend[] = [
 		description: "记录学习，也记录生活：算法笔记为主。",
 		tags: ["算法笔记"],
 	},
+	{
+		name: "Fat Old Eight",
+		url: "https://fat-old-eight.github.io/",
+		avatar: "https://github.com/fat-old-eight.png",
+		description: "OI 题解、随缘闲话与学习笔记。",
+		tags: ["OI", "闲话"],
+	},
 ];

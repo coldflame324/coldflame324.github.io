@@ -1,6 +1,7 @@
 ---
 import PageHeader from "@components/construct/PageHeader.astro";
 import ConstructLayout from "@layouts/ConstructLayout.astro";
+import { url } from "@utils/url-utils";
 import { friends } from "@/data/friends";
 ---
 
@@ -70,6 +71,21 @@ import { friends } from "@/data/friends";
 					</a>
 				);
 			})}
+			{friends.length % 2 === 1 && (
+				<div class="hidden md:flex flex-col justify-between p-5 md:p-6 border-r-[1.5px] border-b-[1.5px] border-[var(--border-strong)] bg-[var(--bg-page)]/40">
+					<p class="text-sm text-[var(--ink-secondary)] leading-relaxed">
+						欢迎交换友链，在留言板留下站点信息即可。
+					</p>
+					<div class="mt-4">
+						<a
+							href={url("/guestbook/")}
+							class="inline-flex items-center px-3 min-h-[40px] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)] transition-colors"
+						>
+							前往留言板 ↗
+						</a>
+					</div>
+				</div>
+			)}
 		</div>
 	) : (
 		<div class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-12 text-center text-sm text-[var(--ink-muted)]">
