@@ -1,5 +1,5 @@
 ---
-import PageHeader from "@components/construct/PageHeader.astro";
+import ConstructivistArt from "@components/construct/ConstructivistArt.astro";
 import ConstructLayout from "@layouts/ConstructLayout.astro";
 import {
 	getCategoryList,
@@ -7,9 +7,10 @@ import {
 	getTagList,
 } from "@utils/content-utils";
 import { getCategoryPolarityColor } from "@utils/polarity";
-import { getPostUrlBySlug, url } from "@utils/url-utils";
+import { getPostUrlBySlug, getCategoryUrl, getTagUrl, url } from "@utils/url-utils";
 
 const posts = await getSortedPostsList();
+const numbers = new Map(posts.map((p,i)=>[p.slug, String(posts.length-i).padStart(2,"0")]));
 const categories = await getCategoryList();
 const tags = await getTagList();
 
@@ -29,120 +30,129 @@ function formatMMDD(date: Date): string {
 }
 ---
 
-<ConstructLayout
-	title="归档"
-	description="按年份、分类与标签编排的文章时间轴"
->
-	<PageHeader
-		title="归档"
-		meta={`共 ${posts.length} 篇`}
-		subtitle="按年份、分类与标签整理的全部文章。"
-		accent="cold"
-	/>
-
-	<!-- Filter Controls Bar -->
-	<section class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 md:p-5 mb-6 onload-animation">
-		<div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[var(--border-hairline)]">
-			<div class="flex flex-wrap items-center gap-2 text-xs" id="archive-cat-filters">
-				<span class="text-[var(--ink-muted)] font-bold">分类：</span>
-				<a
-					href={url("/archive/")}
-					data-filter-reset
-					class="px-3 min-h-[40px] inline-flex items-center border border-[var(--border-strong)] bg-[var(--ink-primary)] text-[var(--bg-page)] font-bold transition-colors"
-				>
-					全部 ({posts.length})
-				</a>
-				{categories.map((c) => (
-					<a
-						href={`${url("/archive/")}?category=${encodeURIComponent(c.name)}`}
-						data-filter-category={c.name}
-						class="px-3 min-h-[40px] inline-flex items-center border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors"
-					>
-						{c.name} ({c.count})
-					</a>
-				))}
+<ConstructLayout title="思想档案馆" description="按年份、分类和标签查找文章，浏览海报与写作记录。">
+	<archive-index>
+		<header class="catalog-head">
+			<div>
+				<p class="font-mono">COLDFLAME　/　ARCHIVE</p>
+				<h1 class="font-display">思想档案馆<span>.</span></h1>
 			</div>
-			<div id="archive-status-label" class="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
-				显示全部 · {posts.length} 篇
-			</div>
-		</div>
-
-		<div class="pt-3 flex flex-wrap items-center gap-2 text-xs" id="archive-tag-filters">
-			<span class="text-[var(--ink-muted)] font-bold">标签：</span>
-			{tags.map((t) => (
-				<a
-					href={`${url("/archive/")}?tag=${encodeURIComponent(t.name)}`}
-					data-filter-tag={t.name}
-					class="px-2.5 min-h-[36px] inline-flex items-center border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:border-[var(--cold)] hover:text-[var(--cold)] transition-colors"
-				>
-					#{t.name}
-				</a>
-			))}
-		</div>
-	</section>
-
-	<!-- SSR Chronological Timeline -->
-	<div id="archive-timeline" class="space-y-6 onload-animation">
-		{yearGroups.map(([year, groupPosts]) => (
-			<section
-				data-year-group={year}
-				class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
-			>
-				<div class="flex items-center justify-between px-5 py-3 border-b-[1.5px] border-[var(--border-strong)] bg-[var(--bg-page)] font-mono">
-					<div class="flex items-center gap-3">
-						<span class="font-display text-xl md:text-2xl font-black text-[var(--ink-primary)] tabular-nums">
-							{year}
-						</span>
-						<span class="inline-block w-2.5 h-2.5 bg-[var(--heat)]" />
-					</div>
-					<span data-year-count class="text-xs text-[var(--ink-muted)] tabular-nums">
-						{groupPosts.length} 篇
-					</span>
+			<button id="shuffle" class="btn-construct">随机阅读 ↗</button>
+		</header>
+		<nav class="filters" aria-label="筛选档案">
+			<a data-filter-reset href={url("/archive/")}>全部 {posts.length}</a>
+			{categories.map(c => <a data-filter-category={c.name} href={getCategoryUrl(c.name)}>{c.name} {c.count}</a>)}
+			<details id="topics">
+				<summary>标签与年份</summary>
+				<div>
+					{yearGroups.map(([year]) => <a data-filter-year={year} href={`${url("/archive/")}?year=${year}`}>{year}</a>)}
+					{tags.map(t => <a data-filter-tag={t.name} href={getTagUrl(t.name)}>#{t.name}</a>)}
 				</div>
+			</details>
+			<span id="archive-status-label" aria-live="polite">共 {posts.length} 篇</span>
+		</nav>
 
-				<div class="divide-y divide-[var(--border-hairline)]">
-					{groupPosts.map((post) => {
-						const cat = post.data.category || "未分类";
-						const postTags = post.data.tags || [];
-						const polarity = getCategoryPolarityColor(cat);
-						return (
-							<a
-								href={getPostUrlBySlug(post.slug)}
-								data-archive-row
-								data-category={cat}
-								data-tags={postTags.join("|")}
-								class="group flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-3.5 min-h-[48px] hover:bg-[var(--bg-page)] transition-colors relative"
-							>
-								<div class="flex items-center gap-4 min-w-0">
-									<span
-										class="w-1.5 h-4 shrink-0 transition-transform group-hover:scale-y-125"
-										style={`background-color: ${polarity};`}
-										aria-hidden="true"
-									/>
-									<time class="font-mono text-xs text-[var(--ink-muted)] tabular-nums shrink-0">
-										{formatMMDD(post.data.published)}
-									</time>
-									<span class="font-bold text-sm md:text-base text-[var(--ink-primary)] group-hover:text-[var(--heat)] transition-colors truncate">
-										{post.data.title}
-									</span>
+		<div class="stacks">
+			<div id="archive-timeline">
+				{yearGroups.map(([year, group]) => (
+					<section data-year-group={year}>
+						<div class="year">
+							<h2>{year}</h2>
+							<div class="months font-mono" aria-label={`${year} 年每月发文数`}>
+								{Array.from({length:12}, (_,i) => {
+									const count = group.filter(p => p.data.published.getMonth() === i).length;
+									return <span title={`${i+1} 月 · ${count} 篇`} style={`--count:${count}`}>{i+1}</span>
+								})}
+							</div>
+							<span data-year-count>{group.length} 篇</span>
+						</div>
+						{group.map(post => {
+							const id = numbers.get(post.slug)!;
+							return <a data-archive-row={id} href={getPostUrlBySlug(post.slug)} data-category={post.data.category || "未分类"}
+								data-tags={post.data.tags?.join("|")} style={`--tone:${getCategoryPolarityColor(post.data.category)}`}>
+								<span class="file-no font-mono">{id}</span>
+								<div>
+									<p><time class="font-mono">{formatMMDD(post.data.published)}</time>　{post.data.category || "未分类"}</p>
+									<h3 class="font-display">{post.data.title}</h3>
 								</div>
-
-								<div class="flex items-center gap-3 pl-5 sm:pl-0 text-xs shrink-0">
-									<span style={`color: ${polarity};`} class="font-bold">
-										{cat}
-									</span>
-									<span class="hidden md:inline text-[var(--ink-muted)] max-w-[220px] truncate">
-										{postTags.slice(0, 2).map((t) => `#${t}`).join(" ")}
-									</span>
-									<span class="text-[var(--ink-muted)] group-hover:text-[var(--heat)]">
-										→
-									</span>
-								</div>
+								<span aria-hidden="true">↗</span>
 							</a>
-						);
-					})}
-				</div>
-			</section>
-		))}
-	</div>
+						})}
+					</section>
+				))}
+				<p id="archive-empty" hidden>没有匹配的文章。<a href={url("/archive/")}>查看全部 →</a></p>
+			</div>
+			<aside aria-label="文章海报">
+				{posts.map((post,i) => {
+					const id = numbers.get(post.slug)!;
+					return <section data-preview={id} hidden={i!==0}>
+						<div class="plate font-mono"><span>CF / {id}</span><span>{post.data.published.toISOString().slice(0,10)}</span></div>
+						<a href={getPostUrlBySlug(post.slug)}>
+							<div class="print"><ConstructivistArt slug={post.slug} index={Number(id)} category={post.data.category}/></div>
+							<h2 class="font-display">{post.data.title}</h2>
+						</a>
+						<p>{post.data.description}</p>
+					</section>
+				})}
+				<button id="cycle-print" class="btn-construct">下一张 →</button>
+				<button id="save-print" class="btn-construct">下载海报 ↓</button>
+			</aside>
+		</div>
+	</archive-index>
 </ConstructLayout>
+
+
+<style>
+	archive-index {display:block;max-width:1200px;margin:auto}
+	[hidden] {display:none!important}
+	.catalog-head,.filters,.plate,.year {display:flex;align-items:center;justify-content:space-between;gap:1rem}
+	.catalog-head {padding:1rem 0 1.7rem;border-bottom:3px solid;align-items:end}
+	.catalog-head p {font-size:12px;letter-spacing:.16em;font-weight:700}
+	.catalog-head p::before {content:"";display:inline-block;width:32px;height:12px;transform:skew(-20deg);background:repeating-linear-gradient(90deg,var(--primary) 0 7px,transparent 7px 11px);margin-right:12px}
+	h1 {font-size:clamp(2rem,5vw,4.6rem);line-height:1.15;letter-spacing:-.045em;font-weight:900;margin-top:.75rem}
+	h1 span {color:var(--primary)}
+	button {min-height:42px;font-weight:700}
+	#shuffle {color:var(--bg-page);background:var(--ink-primary);white-space:nowrap}
+	#shuffle:hover {background:var(--primary);color:var(--bg-page)}
+	.filters {padding:1rem 0;flex-wrap:wrap;justify-content:start;gap:.5rem;border-bottom:1px solid var(--border-hairline);font-size:13px}
+	.filters a,summary {cursor:pointer;display:inline-flex;align-items:center;min-height:38px;padding:.35rem .85rem;border:1px solid var(--border-hairline)}
+	.filters a[aria-current] {background:var(--ink-primary);color:var(--bg-page)}
+	.filters a:hover,summary:hover {border-color:var(--ink-primary)}
+	#archive-status-label {margin-left:auto;color:var(--ink-muted)}
+	details {display:contents}
+	details div {order:5;display:flex;flex-wrap:wrap;gap:.5rem;width:100%;padding-top:.6rem}
+	summary::after {content:"+";margin-left:.5rem}
+	details[open] summary::after {content:"−"}
+	.stacks {display:grid;grid-template-columns:minmax(0,1fr) 34%;align-items:start;gap:5%;margin-top:2rem}
+	.year {margin-bottom:.7rem;font-size:13px}
+	.year h2 {font:900 clamp(2.7rem,5vw,4.6rem)/1 Arial;letter-spacing:-.07em}
+	.year h2::after {content:"";display:inline-block;background:var(--primary);width:.2em;height:.2em;margin-left:.13em}
+	.months {display:flex;gap:4px;flex:1;max-width:18rem;font-size:10px;text-align:center;color:var(--ink-muted)}
+	.months span {flex:1}
+	.months span::before {display:block;content:"";height:10px;margin-bottom:4px;background:color-mix(in srgb,var(--primary) min(100%,calc(var(--count)*50%)),var(--bg-subtle))}
+	[data-year-group] {margin-bottom:2rem;border-bottom:1px solid}
+	[data-archive-row] {display:grid;grid-template-columns:3rem 1fr auto;gap:1rem;align-items:center;border-top:1px solid var(--border-hairline);padding:1.35rem .6rem}
+	[data-archive-row][data-selected] {background:var(--bg-surface);box-shadow:inset 4px 0 var(--tone)}
+	.file-no {font-weight:700;font-size:1.2rem;text-align:center}
+	[data-archive-row] p {color:var(--ink-muted);font-size:13px;margin-bottom:.25rem}
+	[data-archive-row] h3 {font-weight:900;font-size:clamp(1.12rem,1.6vw,1.45rem);line-height:1.45}
+	[data-selected] .file-no,[data-selected] > span:last-child {color:var(--tone)}
+	aside {border:1px solid;background:var(--bg-surface);position:sticky;top:6rem}
+	.plate {padding:.85rem 1.25rem;font-weight:700;font-size:12px}
+	.print {height:clamp(180px,17vw,240px);border-block:1px solid;overflow:hidden}
+	aside h2 {font-size:1.5rem;font-weight:900;line-height:1.4;margin:1.25rem}
+	aside p {margin:0 1.25rem;color:var(--ink-secondary);line-height:1.75;font-size:.94rem}
+	#save-print {margin:1.25rem}
+	#cycle-print {display:none;margin-left:1.25rem}
+	@media(max-width:850px){
+		.stacks {display:block;margin-top:1rem}
+		aside {position:static}
+		#cycle-print:not([hidden]) {display:inline-flex}
+		.filters a,summary {padding:.25rem .55rem}
+		[data-archive-row] {grid-template-columns:2rem 1fr auto;gap:.6rem}
+		.catalog-head {gap:.4rem}
+		#shuffle {padding:.45rem .6rem}
+		.months {gap:2px}
+		.year {gap:.5rem}
+	}
+</style>

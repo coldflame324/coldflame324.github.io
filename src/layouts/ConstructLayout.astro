@@ -53,6 +53,8 @@ const palettePosts: PalettePost[] = rawPosts.map((p) => ({
 </Layout>
 
 <script>
+	import "@/utils/horizon";
+	import "@/utils/archive";
 	let tocCleanup: (() => void) | null = null;
 
 	function initPostTocRail() {
@@ -159,78 +161,8 @@ const palettePosts: PalettePost[] = rawPosts.map((p) => ({
 		};
 	}
 
-	function applyArchiveFilter() {
-		const timeline = document.getElementById("archive-timeline");
-		if (!timeline) return;
-
-		const params = new URLSearchParams(window.location.search);
-		const cat = params.get("category");
-		const tag = params.get("tag");
-		const uncategorized = params.get("uncategorized");
-
-		const rows = Array.from(
-			timeline.querySelectorAll<HTMLElement>("[data-archive-row]"),
-		);
-		let visibleTotal = 0;
-
-		for (const row of rows) {
-			const rowCat = row.dataset.category || "";
-			const rowTags = (row.dataset.tags || "").split("|").filter(Boolean);
-
-			let match = true;
-			if (cat) match = rowCat === cat;
-			else if (uncategorized) match = rowCat === "未分类" || rowCat === "";
-			if (match && tag) match = rowTags.includes(tag);
-
-			row.classList.toggle("hidden", !match);
-			if (match) visibleTotal++;
-		}
-
-		const groups = Array.from(
-			timeline.querySelectorAll<HTMLElement>("[data-year-group]"),
-		);
-		for (const grp of groups) {
-			const visibleInGrp = grp.querySelectorAll(
-				"[data-archive-row]:not(.hidden)",
-			).length;
-			grp.classList.toggle("hidden", visibleInGrp === 0);
-			const cnt = grp.querySelector("[data-year-count]");
-			if (cnt) cnt.textContent = `${visibleInGrp} 篇`;
-		}
-
-		const statusLabel = document.getElementById("archive-status-label");
-		if (statusLabel) {
-			if (cat) statusLabel.textContent = `分类：${cat} · ${visibleTotal} 篇`;
-			else if (tag) statusLabel.textContent = `标签：#${tag} · ${visibleTotal} 篇`;
-			else if (uncategorized) statusLabel.textContent = `未分类 · ${visibleTotal} 篇`;
-			else statusLabel.textContent = `显示全部 · ${visibleTotal} 篇`;
-		}
-
-		const resetBtn = document.querySelector<HTMLElement>("[data-filter-reset]");
-		if (resetBtn) {
-			const isAll = !cat && !tag && !uncategorized;
-			resetBtn.classList.toggle("bg-[var(--ink-primary)]", isAll);
-			resetBtn.classList.toggle("text-[var(--bg-page)]", isAll);
-			resetBtn.classList.toggle("bg-[var(--bg-page)]", !isAll);
-			resetBtn.classList.toggle("text-[var(--ink-primary)]", !isAll);
-		}
-		document.querySelectorAll<HTMLElement>("[data-filter-category]").forEach((el) => {
-			const active = el.dataset.filterCategory === cat;
-			el.classList.toggle("bg-[var(--heat)]", active);
-			el.classList.toggle("text-[#F7F5F0]", active);
-			el.classList.toggle("border-[var(--heat)]", active);
-		});
-		document.querySelectorAll<HTMLElement>("[data-filter-tag]").forEach((el) => {
-			const active = el.dataset.filterTag === tag;
-			el.classList.toggle("bg-[var(--cold)]", active);
-			el.classList.toggle("text-[#F7F5F0]", active);
-			el.classList.toggle("border-[var(--cold)]", active);
-		});
-	}
-
 	function initConstructPages() {
 		initPostTocRail();
-		applyArchiveFilter();
 	}
 
 	initConstructPages();
