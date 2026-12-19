@@ -55,9 +55,16 @@ const systemCommands: PaletteItem[] = [
 	{
 		id: "cmd-archive",
 		group: "页面",
-		title: "归档",
+		title: "思想档案馆 · 归档",
 		meta: "/archive/",
 		action: () => navigateTo("/archive/"),
+	},
+	{
+		id: "cmd-random",
+		group: "阅读",
+		title: "随机阅读",
+		meta: "↗",
+		action: () => navigateTo(posts[Math.floor(Math.random() * posts.length)]?.url || "/archive/"),
 	},
 	{
 		id: "cmd-friends",

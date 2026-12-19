@@ -1,4 +1,5 @@
 ---
+import RecordPlayer from "@components/construct/Record.astro";
 import BrandMark from "@components/construct/BrandMark.astro";
 import { profileConfig, siteConfig, visitorStatsConfig } from "@/config";
 import { url } from "@/utils/url-utils";
@@ -36,6 +37,7 @@ const { enable: statsEnabled, apiUrl } = visitorStatsConfig;
 					<span><kbd class="px-1 border border-[var(--border-hairline)] text-[var(--ink-primary)]">T</kbd> 主题</span>
 					<span><kbd class="px-1 border border-[var(--border-hairline)] text-[var(--ink-primary)]">G</kbd> 顶部</span>
 				</div>
+				<RecordPlayer />
 				{statsEnabled && (
 					<div
 						id="footer-telemetry"
@@ -49,7 +51,7 @@ const { enable: statsEnabled, apiUrl } = visitorStatsConfig;
 			</div>
 
 			<!-- Endpoints (single line on desktop) -->
-			<div class="md:col-span-4 flex flex-wrap md:flex-nowrap md:justify-end gap-2 font-mono text-xs">
+			<div class="md:col-span-4 flex flex-wrap md:flex-wrap md:justify-end gap-2 font-mono text-xs">
 				<a href={url("/rss.xml")} target="_blank" class="btn-construct min-h-[40px] whitespace-nowrap">
 					RSS
 				</a>

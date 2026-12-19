@@ -1,0 +1,75 @@
+---
+import type { getSortedPostsList } from "@utils/content-utils";
+import { getCategoryUrl, getPostUrlBySlug, getTagUrl } from "@utils/url-utils";
+
+interface Props {
+	posts: Awaited<ReturnType<typeof getSortedPostsList>>;
+	numbers: Map<string, string>;
+}
+
+const { posts, numbers } = Astro.props;
+const topics = new Map<string, { href: string; articles: typeof posts }>();
+for (const post of posts) {
+	const category = post.data.category || "未分类";
+	for (const name of new Set([category, ...post.data.tags])) {
+		const href = name === category ? getCategoryUrl(name) : getTagUrl(name);
+		if (!topics.has(name)) topics.set(name, { href, articles: [] });
+		topics.get(name)!.articles.push(post);
+	}
+}
+const shared = [...topics].filter(([, topic]) => topic.articles.length > 1);
+---
+{shared.length > 0 && (
+	<details class="sky-map">
+		<summary>思想星图</summary>
+		<div class="atlas">
+			{shared.map(([topic, group], i) => {
+				const height = 100 + group.articles.length * 86;
+				return <svg viewBox={`0 0 510 ${height}`} aria-label={topic} role="group">
+					{Array.from({length:64},(_,j)=><circle cx={(j*137)%509} cy={(j*j*37)%height} r={j%5===0?1.4:.8} fill="#bacfea" opacity=".6"/>)}
+					<g fill="none" stroke="#bad9ff" opacity=".35">
+						<circle cx="104" cy={height/2} r="78" stroke-dasharray="3 5"/>
+						<ellipse cx="104" cy={height/2} rx="116" ry="39" transform={`rotate(-32 104 ${height/2})`}/>
+					</g>
+					{group.articles.map((post,j) => {
+						const y = 84 + 86*j;
+						const x = j%2 ? 210 : 246;
+						const name = post.data.title.split("——")[0];
+						return <a href={getPostUrlBySlug(post.slug)} aria-label={post.data.title}>
+							<path d={`M104 ${height/2}L${x} ${y}H485`} fill="none" stroke="#a7c4ed" stroke-width="1"/>
+							<circle cx={x} cy={y} r="7" fill="currentColor"/>
+							<text x={x+10} y={y-9} font-weight="700">{name.length > 13 ? name.slice(0,12)+"…" : name}</text>
+							<text x={x+10} y={y+23} font-size="14" fill="#b3cae9">CF / {numbers.get(post.slug)}</text>
+						</a>
+					})}
+					<a href={group.href} aria-label={`查看${topic}`}>
+						<circle cx="104" cy={height/2} r="56" fill={i%2 ? "#d63c21" : "#2455db"}/>
+						<text text-anchor="middle" x="104" y={height/2+6} font-weight="700">{topic.length>6?topic.slice(0,5)+"…":topic}</text>
+					</a>
+				</svg>
+			})}
+		</div>
+	</details>
+)}
+<style>
+	details {display:contents}
+	details[open]::details-content {flex-basis:100%;order:6}
+	summary {display:inline-flex;align-items:center;cursor:pointer;min-height:38px;padding:.35rem .85rem;border:1px solid var(--border-hairline)}
+	summary:hover {border-color:var(--ink-primary)}
+	summary::after {content:"✦";margin-left:.5rem;color:var(--cold)}
+	details[open] summary {color:var(--bg-page);background:var(--ink-primary)}
+	.atlas {
+		order:6;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;
+		background:#091831 radial-gradient(#44618c66 .75px,transparent .75px) 0 0 / 22px 22px;
+		max-height:60vh;overflow:auto
+	}
+	svg {width:100%;align-self:center}
+	a {color:#f5f8ff;font-size:17px}
+	text {fill:currentColor}
+	a:hover,a:focus-visible {color:#ffcd76}
+	@media(max-width:850px){
+		.atlas {grid-template-columns:1fr}
+		summary {padding:.25rem .55rem}
+		a {font-size:18px}
+	}
+</style>

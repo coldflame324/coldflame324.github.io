@@ -1,0 +1,54 @@
+<ambient-record>
+	<button type="button" aria-label="播放原创环境音乐《余烬》" aria-pressed="false" class="font-mono">
+		<span aria-hidden="true"></span>
+		<small>余烬　▷</small>
+	</button>
+</ambient-record>
+
+<script>
+	class AmbientRecord extends HTMLElement {
+		connectedCallback() {
+			const button = this.querySelector("button")!;
+			const label = this.querySelector("small")!;
+			let audio: AudioContext | undefined;
+			button.onclick = async () => {
+				button.disabled = true;
+				try {
+					if (!audio) {
+						audio = new AudioContext();
+						const { compose } = await import("@/utils/embers");
+						compose(audio);
+						await audio.resume();
+					} else if (audio.state === "running") await audio.suspend();
+					else await audio.resume();
+					const playing = audio.state === "running";
+					label.textContent = playing ? "余烬　Ⅱ" : "余烬　▷";
+					button.setAttribute("aria-pressed", String(playing));
+					button.setAttribute("aria-label", (playing ? "暂停" : "播放") + "原创环境音乐《余烬》");
+				} catch {
+					await audio?.close();
+					audio = undefined;
+					label.textContent = "音乐不可用";
+				} finally {
+					button.disabled = false;
+				}
+			};
+		}
+	}
+	if (!customElements.get("ambient-record")) customElements.define("ambient-record",AmbientRecord);
+</script>
+<style>
+	button {display:flex;align-items:center;gap:.6rem;margin-top:.45rem;min-height:36px;font-size:14px;color:var(--ink-primary)}
+	button:hover {color:var(--primary)}
+	span {
+		display:block;width:28px;height:28px;border-radius:50%;
+		background:radial-gradient(circle,#fefcf5 0 4%,var(--primary) 5% 28%,transparent 29%),
+			conic-gradient(transparent,#ffffff4d,transparent 26%,transparent 50%,#ffffff4d,transparent 78%),
+			repeating-radial-gradient(circle,#101215 0 2px,#353740 2px 3px);
+		border:1px solid var(--ink-muted)
+	}
+	@media (prefers-reduced-motion:no-preference) {
+		[aria-pressed="true"] span {animation:spin-record 3s linear infinite}
+		@keyframes spin-record {to {transform:rotate(1turn)}}
+	}
+</style>

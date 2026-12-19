@@ -14,7 +14,7 @@ import { url } from "@utils/url-utils";
 					页面不存在
 				</h1>
 				<p class="mt-3 text-sm md:text-base text-[var(--ink-secondary)] leading-relaxed">
-					当前地址没有任何内容。原 <code class="px-1 border border-[var(--border-hairline)] font-mono text-xs">/blog/</code> 已合并至首页，你也可以前往归档页检索全部文章。
+					这页没有收录。去档案馆找一篇感兴趣的文章吧。
 				</p>
 				<div class="mt-6 flex flex-wrap gap-3 text-xs font-bold">
 					<a href={url("/")} class="btn-construct btn-construct-heat min-h-[40px]">
@@ -27,12 +27,14 @@ import { url } from "@utils/url-utils";
 			</div>
 
 			<div class="md:col-span-5 flex justify-center">
-				<svg viewBox="0 0 240 240" class="w-48 h-48 md:w-56 md:h-56 border border-[var(--border-hairline)] bg-[var(--bg-page)]" aria-hidden="true">
-					<circle cx="120" cy="120" r="80" fill="none" stroke="var(--ink-primary)" stroke-width="1.5" stroke-dasharray="6 4" />
-					<circle cx="120" cy="120" r="44" fill="none" stroke="var(--cold)" stroke-width="2" />
-					<line x1="20" y1="120" x2="220" y2="120" stroke="var(--ink-primary)" stroke-width="1" stroke-opacity="0.4" />
-					<line x1="120" y1="20" x2="120" y2="220" stroke="var(--ink-primary)" stroke-width="1" stroke-opacity="0.4" />
-					<polygon points="48,192 186,44 198,62 64,202" fill="var(--heat)" />
+				<svg viewBox="0 0 440 270" class="w-full arch-grid-bg" aria-hidden="true">
+					<circle cx="218" cy="128" r="103" fill="var(--heat)" />
+					<g font-size="196" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900">
+						<text x="209" y="210" fill="var(--cold)">404</text>
+						<text x="221" y="200" fill="var(--ink-primary)">404</text>
+					</g>
+					<path d="M0 184L440 64V78L0 197Z" fill="var(--bg-surface)"/>
+					<path d="M0 202L440 80" stroke="var(--cold)" stroke-width="5"/>
 				</svg>
 			</div>
 		</div>

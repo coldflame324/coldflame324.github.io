@@ -1,5 +1,6 @@
 ---
 import ConstructivistArt from "@components/construct/ConstructivistArt.astro";
+import TopicMap from "@components/construct/TopicMap.astro";
 import ConstructLayout from "@layouts/ConstructLayout.astro";
 import {
 	getCategoryList,
@@ -49,6 +50,7 @@ function formatMMDD(date: Date): string {
 					{tags.map(t => <a data-filter-tag={t.name} href={getTagUrl(t.name)}>#{t.name}</a>)}
 				</div>
 			</details>
+			<TopicMap posts={posts} numbers={numbers}/>
 			<span id="archive-status-label" aria-live="polite">共 {posts.length} 篇</span>
 		</nav>
 
@@ -120,6 +122,7 @@ function formatMMDD(date: Date): string {
 	.filters a:hover,summary:hover {border-color:var(--ink-primary)}
 	#archive-status-label {margin-left:auto;color:var(--ink-muted)}
 	details {display:contents}
+	details[open]::details-content {flex-basis:100%;order:5}
 	details div {order:5;display:flex;flex-wrap:wrap;gap:.5rem;width:100%;padding-top:.6rem}
 	summary::after {content:"+";margin-left:.5rem}
 	details[open] summary::after {content:"−"}
