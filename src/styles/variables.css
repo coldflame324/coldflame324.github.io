@@ -1,7 +1,7 @@
 :root {
 	color-scheme: light;
-	--bg-page: #efece6;
-	--bg-surface: #f7f5f0;
+	--bg-page: #f3f1e9;
+	--bg-surface: #faf8f1;
 	--bg-subtle: #e5e1d8;
 
 	--ink-primary: #111214;
@@ -12,7 +12,7 @@
 	--border-hairline: rgba(17, 18, 20, 0.16);
 	--line-divider: rgba(17, 18, 20, 0.16);
 
-	--heat: #e63218;
+	--heat: #e83a20;
 	--heat-soft: rgba(230, 50, 24, 0.09);
 	--cold: #1342d8;
 	--cold-soft: rgba(19, 66, 216, 0.08);

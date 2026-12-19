@@ -10,7 +10,7 @@ type ConfigMode = 0 | 1 | 2;
 
 let containerEl: HTMLDivElement | undefined;
 let configIdx = $state<ConfigMode>(0);
-let mountedDesktop = $state(false);
+let mounted = $state(false);
 let webglFailed = $state(false);
 
 let cleanupFn: (() => void) | null = null;
@@ -23,10 +23,7 @@ function cycleConfig() {
 }
 
 onMount(async () => {
-	if (!window.matchMedia("(min-width: 1024px)").matches) {
-		return;
-	}
-	mountedDesktop = true;
+	mounted = true;
 	await tick();
 
 	if (!containerEl || typeof WebGL2RenderingContext === "undefined") {
@@ -399,8 +396,8 @@ onDestroy(() => {
 });
 </script>
 
-<div class="relative w-full h-full min-h-[420px] arch-grid-bg overflow-hidden select-none {className}">
-	{#if mountedDesktop && !webglFailed}
+<div class="relative w-full h-full arch-grid-bg overflow-hidden select-none {className}">
+	{#if mounted && !webglFailed}
 		<div
 			bind:this={containerEl}
 			onclick={cycleConfig}
@@ -434,7 +431,7 @@ onDestroy(() => {
 				if (e.key === "Enter" || e.key === " ") cycleConfig();
 			}}
 		>
-			<svg viewBox="0 0 420 300" class="w-full max-w-[380px] h-auto" aria-label="构成主义几何构图">
+			<svg style={`transform:rotate(${configIdx*120}deg)`} viewBox="0 0 420 300" class="w-full max-w-[380px] h-auto" aria-label="构成主义几何构图">
 				<circle cx="245" cy="150" r="90" fill="none" stroke="var(--heat)" stroke-width="14" />
 				<rect x="64" y="24" width="44" height="240" fill="var(--ink-primary)" />
 				<polygon points="36,220 365,58 380,92 58,244" fill="var(--heat)" />

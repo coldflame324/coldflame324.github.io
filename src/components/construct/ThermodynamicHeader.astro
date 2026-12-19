@@ -18,14 +18,14 @@ const currentPath = Astro.url.pathname;
 	id="navbar"
 	class="sticky top-0 z-40 w-full bg-[var(--bg-page)] border-b-[1.5px] border-[var(--border-strong)]"
 >
-	<div class="max-w-[1360px] mx-auto px-3 md:px-6 h-14 flex items-center justify-between gap-2 md:gap-3">
+	<div class="max-w-[1360px] mx-auto px-3 md:px-6 h-16 md:h-[72px] flex items-center justify-between gap-2 md:gap-3">
 		<!-- Left: Brand Emblem & Site Title -->
 		<a
 			href={url("/")}
 			class="group flex items-center gap-2.5 shrink-0 min-h-[40px] py-1 pr-1 transition-colors hover:text-[var(--heat)]"
 		>
-			<BrandMark class="w-7 h-7 shrink-0 transition-transform duration-150 group-hover:rotate-6" />
-			<span class="font-display font-black text-sm md:text-base tracking-tight text-[var(--ink-primary)] group-hover:text-[var(--heat)] transition-colors whitespace-nowrap">
+			<BrandMark class="w-8 h-8 shrink-0 transition-transform duration-150 group-hover:rotate-6" />
+			<span class="font-display font-black text-sm md:text-lg tracking-tight text-[var(--ink-primary)] group-hover:text-[var(--heat)] transition-colors whitespace-nowrap">
 				{siteConfig.title}
 			</span>
 		</a>
@@ -41,7 +41,7 @@ const currentPath = Astro.url.pathname;
 				return (
 					<Fragment>
 						{idx > 0 && (
-							<span class="font-mono text-xs text-[var(--ink-muted)]/50 px-2.5 select-none" aria-hidden="true">
+							<span class="font-mono text-xs opacity-40 px-2.5 select-none" aria-hidden="true">
 								+
 							</span>
 						)}
@@ -81,7 +81,7 @@ const currentPath = Astro.url.pathname;
 				title="站内搜索 (⌘K / /)"
 				class="inline-flex items-center justify-center gap-1.5 min-w-[40px] h-10 border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 sm:px-3 text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)] transition-colors cursor-pointer"
 			>
-				<svg class="w-3.5 h-3.5 shrink-0 sm:hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+				<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
 					<circle cx="7" cy="7" r="4.5" />
 					<path d="M10.5 10.5 14 14" />
 				</svg>
@@ -192,3 +192,8 @@ const currentPath = Astro.url.pathname;
 
 	initHeaderControls();
 </script>
+
+<style>
+ @media(max-width:420px){#navbar :global(button){min-width:32px;width:32px;padding:0} #navbar a{gap:5px;padding-right:0} #navbar :global(svg.w-8){width:25px}}
+ @media(max-width:350px){#navbar a span{font-size:12px}}
+</style>
