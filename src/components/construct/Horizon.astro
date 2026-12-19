@@ -2,6 +2,8 @@
 import { url } from "@utils/url-utils";
 ---
 
+<horizon-print>
+<button type="button" aria-label="随机切换海报构图" title="点击重排海报">
 <svg class="poster" viewBox="0 0 800 450" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
 	<defs>
 		<pattern id="mesh" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -15,31 +17,51 @@ import { url } from "@utils/url-utils";
 			<stop offset=".4" stop-color="white"/>
 		</linearGradient>
 		<mask id="draft"><rect width="800" height="450" fill="url(#fade)"/></mask>
+		<pattern id="lunar-lines" width="5" height="5" patternUnits="userSpaceOnUse">
+			<path d="M0 0H5" stroke="#9ddfff" stroke-width="1"/>
+		</pattern>
+		<mask id="crescent">
+			<circle cx="447" cy="188" r="151" fill="white"/>
+			<circle cx="504" cy="149" r="139" fill="black"/>
+		</mask>
 	</defs>
 	<rect width="800" height="450" fill="url(#mesh)" mask="url(#draft)"/>
-	<circle cx="447" cy="188" r="154" fill="var(--heat)"/>
+	<g class="sky">
+		{Array.from({length: 64}, (_, i) => (
+			<circle cx={110 + (i * 127) % 675} cy={12 + (i * i * 13) % 250} r={i%6===0?1.9:.85} fill="#bee5ff"/>
+		))}
+	</g>
+	<g class="orb">
+		<circle class="sun" cx="447" cy="188" r="151"/>
+		<g class="sky">
+			<circle cx="447" cy="188" r="151" fill="url(#lunar-lines)"/>
+			<rect width="800" height="450" mask="url(#crescent)" fill="#bbeaff"/>
+			<circle cx="447" cy="188" r="151" fill="none" stroke="#cbeaff"/>
+		</g>
+	</g>
 	<circle cx="634" cy="270" r="124" fill="url(#screen)"/>
 	<g fill="none" stroke="currentColor">
 		<circle cx="447" cy="188" r="173" stroke-dasharray="2 5"/>
-		<ellipse cx="452" cy="187" rx="316" ry="92" transform="rotate(-24 452 187)"/>
+		<g class="orbit"><ellipse cx="452" cy="187" rx="316" ry="92" transform="rotate(-24 452 187)"/></g>
 		<path d="M447 0V450M185 188H785M81 402L770 0M486 450L681 0" opacity=".55"/>
 		<path d="M231 56h16m-8-8v16M739 93h16m-8-8v16M99 247h16m-8-8v16" stroke-width="2"/>
 	</g>
 	<g fill="currentColor">
-		<g transform="rotate(-24 452 187)">
+		<g class="orbit"><g transform="rotate(-24 452 187)">
 			<circle class="satellite" cx="0" cy="0" r="7"/>
 		</g>
-		<circle cx="658" cy="46" r="5"/>
+		<circle cx="658" cy="46" r="5"/></g>
+		<g class="slash">
 		<path d="M38 350L702 23 714 43 115 360Z"/>
-		<path d="M104 373L724 54 726 58 104 378Z"/>
+		<path d="M104 373L724 54 726 58 104 378Z"/></g>
 		{Array.from({ length: 18 }, (_, i) => (
 			<rect x={310+i*7} y="16" width="1" height={i%4===0?12:5}/>
 		))}
 	</g>
 	<path fill="var(--heat)" d="M481 269L800 96V130L452 295Z"/>
 	<clipPath id="slope"><path d="M0 450L300 200H800V450Z"/></clipPath>
-	<image clip-path="url(#slope)" href={url("/ridge.png")} width="800" height="276" y="175" preserveAspectRatio="none"/>
-	<path fill="var(--cold)" d="M126 450L763 173 781 209 312 450Z"/>
+	<image class="ridge" clip-path="url(#slope)" href={url("/ridge.png")} width="800" height="276" y="175" preserveAspectRatio="none"/>
+	<path class="beam" fill="var(--cold)" d="M126 450L763 173 781 209 312 450Z"/>
 	<path fill="var(--bg-surface)" d="M378 450L800 219V222L385 450Z"/>
 	<path fill="var(--heat)" d="M23 418L336 279 340 288 38 433Z"/>
 	<g stroke="#faf8f1" stroke-width="2">
@@ -49,7 +71,26 @@ import { url } from "@utils/url-utils";
 	</g>
 </svg>
 
+</button>
+</horizon-print>
+
 <style>
+	button {position:absolute;inset:0;width:100%;height:100%;overflow:hidden;cursor:crosshair}
+	button:focus-visible {outline-offset:-4px}
+	.sky {display:none}
+	:global(.dark) .sky {display:block}
+	.sun {fill:var(--heat)}
+	:global(.dark) .sun {fill:#1544c9}
+	:global(.dark) .beam {fill:#72ddff}
+	:global(.dark) .ridge {filter:sepia(.8) hue-rotate(165deg) saturate(2)}
+	.orb {transform-origin:447px 188px;transform:translate(calc(var(--drift, 0px) + var(--dx, 0px)),calc(var(--altitude, 0px) + var(--dy, 0px))) scale(var(--zoom, 1))}
+	.orbit {transform-origin:452px 187px; transform:rotate(var(--tilt, 0deg))}
+	.slash {transform-origin:400px 190px; transform:rotate(var(--angle, 0deg)) translateY(calc(-.5 * var(--dy, 0px)))}
+	@media (prefers-reduced-motion: no-preference) {
+		.orb,.orbit,.slash,.ridge {transition:transform .48s cubic-bezier(.2,.7,.3,1)}
+		.ridge {transform:translateX(calc(-.32 * var(--dx, 0px))) scale(1.012)}
+	}
+
 	.poster {
 		position: absolute;
 		inset: 0;

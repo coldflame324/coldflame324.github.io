@@ -40,23 +40,23 @@
 
 :root.dark {
 	color-scheme: dark;
-	--bg-page: #0b0c0e;
-	--bg-surface: #121417;
-	--bg-subtle: #1a1d22;
+	--bg-page: #081325;
+	--bg-surface: #101e34;
+	--bg-subtle: #1b3150;
 
-	--ink-primary: #f2efe9;
-	--ink-secondary: #c9c7c1;
-	--ink-muted: #8a8f99;
+	--ink-primary: #ecf5ff;
+	--ink-secondary: #c8d6e9;
+	--ink-muted: #9badc7;
 
 	--border-strong: rgba(242, 239, 233, 0.8);
 	--border-hairline: rgba(242, 239, 233, 0.14);
 	--line-divider: rgba(242, 239, 233, 0.14);
 
-	--heat: #ff4524;
+	--heat: #ff7358;
 	--heat-soft: rgba(255, 69, 36, 0.14);
-	--cold: #4b82ff;
+	--cold: #71b4ff;
 	--cold-soft: rgba(75, 130, 255, 0.15);
-	--primary: var(--heat);
+	--primary: var(--cold);
 
 	--codeblock-bg: #0e1013;
 	--codeblock-topbar-bg: #171a1f;

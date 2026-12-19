@@ -90,10 +90,10 @@ onDestroy(() => {
 		onclick={() => chooseMode(LIGHT_MODE)}
 		aria-pressed={mode === LIGHT_MODE}
 		aria-label="浅色模式"
-		title="浅色模式（快捷键 T）"
+		title="篝火 · 浅色模式（T）"
 		class="inline-flex items-center justify-center w-10 h-10 font-bold transition-colors cursor-pointer {mode ===
 		LIGHT_MODE
-			? 'bg-[var(--cold)] text-[#F7F5F0]'
+			? 'bg-[var(--heat)] text-[#F7F5F0]'
 			: 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'}"
 	>
 		<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -107,10 +107,10 @@ onDestroy(() => {
 		onclick={() => chooseMode(DARK_MODE)}
 		aria-pressed={mode === DARK_MODE}
 		aria-label="深色模式"
-		title="深色模式（快捷键 T）"
+		title="冷饮 · 深色模式（T）"
 		class="inline-flex items-center justify-center w-10 h-10 font-bold transition-colors cursor-pointer {mode ===
 		DARK_MODE
-			? 'bg-[var(--heat)] text-[#F7F5F0]'
+			? 'bg-[var(--cold)] text-[var(--bg-page)]'
 			: 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'}"
 	>
 		<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">

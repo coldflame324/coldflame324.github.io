@@ -118,7 +118,7 @@
 	z-index: 90;
 	pointer-events: none;
 	opacity: 0;
-	background: var(--heat);
+	background: var(--primary);
 	clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
 }
 #theme-wipe.wiping {
@@ -168,4 +168,8 @@
 :focus-visible {
 	outline: 2px solid var(--cold);
 	outline-offset: 3px;
+}
+
+@media (hover: hover) {
+	article h3 a:hover, .cover h1:hover {text-shadow: 1.5px 0 var(--cold), -1.5px 0 var(--heat)}
 }
