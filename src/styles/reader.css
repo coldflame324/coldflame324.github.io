@@ -226,3 +226,45 @@
 	#post-article .reading-license {padding: 1rem}
 	#post-article .reading-license > .grid {grid-template-columns: 1fr 1.5fr}
 }
+
+#resume {
+	background: var(--ink-primary);
+	color: var(--bg-page);
+	padding: .55rem .95rem;
+	margin-top: 1rem;
+	font-size: .875rem;
+	font-weight: bold;
+}
+#resume:hover {background: var(--accent)}
+.edition.serif .reading-copy {
+	font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+}
+#post-toc-rail .sizes button {font-size: 14px}
+#post-toc-rail :is(#focus-mode,#type-mode) {font-size: 13px}
+#post-toc-rail #type-mode {font-family: "Songti SC", "SimSun", serif}
+#post-toc-rail .toolbar {gap: .35rem; padding-inline: .55rem}
+#post-toc-rail .toolbar strong {white-space: nowrap; font-size: 13px}
+#post-toc-rail .sizes button {min-width: 36px}
+#post-toc-rail #focus-mode[aria-pressed="true"] {padding-inline: .6rem}
+
+body:has(.edition.focused) {background: var(--bg-surface)}
+body:has(.edition.focused) :is(#navbar, footer:not(:has(ambient-record [aria-pressed="true"]))),
+.focused :is(.art,.tags,.headline p,#toc-toggle,#post-contents,.reading-license),
+.focused #post-toc-rail .toolbar strong,
+.focused #post-article ~ * {display:none!important}
+body:has(.edition.focused) footer {position:fixed; bottom:0; width:0; height:0; margin:0; border:0; visibility:hidden}
+body:has(.edition.focused) footer > div {display:contents}
+body:has(.edition.focused) ambient-record [aria-pressed="true"] {visibility:visible; position:fixed; bottom:1rem; right:1rem; padding:.25rem .6rem; background:var(--bg-surface); border:1px solid var(--border-hairline)}
+.edition.focused {--anchor-offset:60px; max-width:var(--measure); margin:auto}
+.focused .masthead,.focused .reading-grid {display:block; border:0; margin:0}
+.focused .headline {padding:1.5rem 0 .5rem}
+.focused #post-article {padding:1.8rem 0 38vh; border:0; margin:0}
+.focused #post-toc-rail {top:0; border:none}
+.focused #post-toc-rail .toolbar {padding:0}
+.focused #post-toc-rail .track {height:2px}
+@media (min-width: 1024px) {
+	.edition:not(.focused) #post-toc-rail .toolbar {flex-wrap:wrap}
+	.edition:not(.focused) .sizes {justify-content:space-between; width:100%; border-top:1px solid var(--border-hairline)}
+	.edition:not(.focused) #toc-progress-pct {margin-left:auto}
+	.edition:not(.focused) #post-contents {max-height:calc(100dvh - 14rem)}
+}

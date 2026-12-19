@@ -133,6 +133,10 @@ const currentPath = Astro.url.pathname;
 
 <script>
 	function initHeaderControls() {
+		// Swup preserves the header and may execute this script again.
+		const header = document.getElementById("navbar");
+		if (!header || header.dataset.bound) return;
+		header.dataset.bound = "true";
 		const cmdBtn = document.getElementById("cmd-palette-trigger");
 		cmdBtn?.addEventListener("click", () => {
 			window.dispatchEvent(new CustomEvent("open-command-palette"));

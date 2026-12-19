@@ -55,6 +55,7 @@ const palettePosts: PalettePost[] = rawPosts.map((p) => ({
 <script>
 	import "@/utils/horizon";
 	import "@/utils/archive";
+	import { setupReadingMode } from "@/utils/reading-mode";
 	let tocCleanup: (() => void) | null = null;
 
 	function initPostTocRail() {
@@ -68,6 +69,7 @@ const palettePosts: PalettePost[] = rawPosts.map((p) => ({
 
 		const events = new AbortController();
 		const options = { signal: events.signal };
+		setupReadingMode(article, events.signal);
 		const compact = matchMedia("(max-width: 1023px)");
 		const pct = document.getElementById("toc-progress-pct")!;
 		const bar = document.getElementById("toc-progress-bar")!;
@@ -125,7 +127,7 @@ const palettePosts: PalettePost[] = rawPosts.map((p) => ({
 		let active = -1;
 		const update = () => {
 			const rect = article.getBoundingClientRect();
-			const offset = compact.matches ? 145 : 106;
+			const offset = rail.closest(".focused") ? 60 : compact.matches ? 145 : 106;
 			const distance = Math.max(1, rect.height - innerHeight + offset);
 			const progress = Math.min(100, Math.max(0, Math.floor(100 * (offset - rect.top) / distance)));
 			pct.textContent = progress + "%";
@@ -161,24 +163,20 @@ const palettePosts: PalettePost[] = rawPosts.map((p) => ({
 		};
 	}
 
-	function initConstructPages() {
-		initPostTocRail();
-	}
-
-	initConstructPages();
 	const w = window as unknown as {
 		__constructSwupBound?: boolean;
 		swup?: { hooks: { on: (ev: string, cb: () => void) => void } };
 	};
 	if (!w.__constructSwupBound) {
 		w.__constructSwupBound = true;
+		initPostTocRail();
 		if (w.swup?.hooks) {
-			w.swup.hooks.on("page:view", initConstructPages);
+			w.swup.hooks.on("page:view", initPostTocRail);
 		} else {
 			document.addEventListener(
 				"swup:enable",
 				() => {
-					w.swup?.hooks.on("page:view", initConstructPages);
+					w.swup?.hooks.on("page:view", initPostTocRail);
 				},
 				{ once: true },
 			);

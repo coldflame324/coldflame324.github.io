@@ -88,6 +88,7 @@ const hasBothNeighbors = Boolean(entry.data.nextSlug && entry.data.prevSlug);
 					{entry.data.title}
 				</h1>
 				{entry.data.description && <p>{entry.data.description}</p>}
+				<button id="resume" type="button" hidden></button>
 				<div class="tags">
 					{entry.data.tags?.map(tag => <a href={getTagUrl(tag)}>#{tag}</a>)}
 				</div>
@@ -110,6 +111,8 @@ const hasBothNeighbors = Boolean(entry.data.nextSlug && entry.data.prevSlug);
 					<strong>{tocHeadings.length ? "文章目录" : "阅读进度"}</strong>
 					<span id="toc-progress-pct" class="font-mono">0%</span>
 					<div class="sizes font-mono">
+						<button type="button" id="focus-mode" title="专注阅读（F）" aria-pressed="false">专注</button>
+						<button type="button" id="type-mode" aria-pressed="false">宋体</button>
 						<button type="button" data-size="-1" aria-label="减小正文字号">A−</button>
 						<button type="button" data-size="1" aria-label="增大正文字号">A+</button>
 					</div>
