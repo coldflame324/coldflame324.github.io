@@ -1,0 +1,81 @@
+---
+import { url } from "@utils/url-utils";
+---
+
+<svg class="poster" viewBox="0 0 800 450" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+	<defs>
+		<pattern id="mesh" width="40" height="40" patternUnits="userSpaceOnUse">
+			<path d="M0 40V0H40" fill="none" stroke="currentColor" opacity=".19"/>
+		</pattern>
+		<pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse">
+			<circle cx="2" cy="2" r=".9" fill="currentColor"/>
+		</pattern>
+		<linearGradient id="fade">
+			<stop stop-color="white" stop-opacity="0"/>
+			<stop offset=".4" stop-color="white"/>
+		</linearGradient>
+		<mask id="draft"><rect width="800" height="450" fill="url(#fade)"/></mask>
+	</defs>
+	<rect width="800" height="450" fill="url(#mesh)" mask="url(#draft)"/>
+	<circle cx="447" cy="188" r="154" fill="var(--heat)"/>
+	<circle cx="634" cy="270" r="124" fill="url(#screen)"/>
+	<g fill="none" stroke="currentColor">
+		<circle cx="447" cy="188" r="173" stroke-dasharray="2 5"/>
+		<ellipse cx="452" cy="187" rx="316" ry="92" transform="rotate(-24 452 187)"/>
+		<path d="M447 0V450M185 188H785M81 402L770 0M486 450L681 0" opacity=".55"/>
+		<path d="M231 56h16m-8-8v16M739 93h16m-8-8v16M99 247h16m-8-8v16" stroke-width="2"/>
+	</g>
+	<g fill="currentColor">
+		<g transform="rotate(-24 452 187)">
+			<circle class="satellite" cx="0" cy="0" r="7"/>
+		</g>
+		<circle cx="658" cy="46" r="5"/>
+		<path d="M38 350L702 23 714 43 115 360Z"/>
+		<path d="M104 373L724 54 726 58 104 378Z"/>
+		{Array.from({ length: 18 }, (_, i) => (
+			<rect x={310+i*7} y="16" width="1" height={i%4===0?12:5}/>
+		))}
+	</g>
+	<path fill="var(--heat)" d="M481 269L800 96V130L452 295Z"/>
+	<clipPath id="slope"><path d="M0 450L300 200H800V450Z"/></clipPath>
+	<image clip-path="url(#slope)" href={url("/ridge.png")} width="800" height="276" y="175" preserveAspectRatio="none"/>
+	<path fill="var(--cold)" d="M126 450L763 173 781 209 312 450Z"/>
+	<path fill="var(--bg-surface)" d="M378 450L800 219V222L385 450Z"/>
+	<path fill="var(--heat)" d="M23 418L336 279 340 288 38 433Z"/>
+	<g stroke="#faf8f1" stroke-width="2">
+		{Array.from({ length: 12 }, (_, i) => (
+			<path d={`M${640+i*8} 417l9 -17`}/>
+		))}
+	</g>
+</svg>
+
+<style>
+	.poster {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.satellite {
+		transform: translate(260px, 114px);
+	}
+
+	@supports (offset-path: path("M0 0H1")) {
+		.satellite {
+			transform: none;
+			offset-path: path("M136 187 A316 92 0 0 1 768 187");
+			offset-distance: 22%;
+		}
+
+		@media (prefers-reduced-motion: no-preference) {
+			.satellite {
+				animation: trace-orbit 4s ease-out;
+			}
+			@keyframes trace-orbit {
+				from { offset-distance: 88%; }
+				to { offset-distance: 22%; }
+			}
+		}
+	}
+</style>

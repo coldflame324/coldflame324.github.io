@@ -1,6 +1,6 @@
 ---
 import ConstructivistArt from "@components/construct/ConstructivistArt.astro";
-import Horizon from "@components/construct/Horizon.svelte";
+import Horizon from "@components/construct/Horizon.astro";
 import Pagination from "@components/control/Pagination.astro";
 import ImageWrapper from "@components/misc/ImageWrapper.astro";
 import ConstructLayout from "@layouts/ConstructLayout.astro";
@@ -53,7 +53,7 @@ const renderedEntries = await Promise.all(
 					))}
 				</div>
 			</div>
-			<div class="stage"><Horizon ridge={url("/ridge.png")} client:load /></div>
+			<div class="stage"><Horizon /></div>
 		</section>
 	)}
 
