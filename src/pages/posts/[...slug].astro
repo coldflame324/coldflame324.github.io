@@ -1,4 +1,5 @@
 ---
+import "../../styles/reader.css";
 import path from "node:path";
 import ConstructivistArt from "@components/construct/ConstructivistArt.astro";
 import Comments from "@components/misc/Comments.astro";
@@ -75,228 +76,98 @@ const hasBothNeighbors = Boolean(entry.data.nextSlug && entry.data.prevSlug);
 	<script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 	{hasMath && <Fragment slot="head"><KatexStyles /></Fragment>}
 
-	<div class="xl:grid xl:grid-cols-[minmax(0,1fr)_240px] gap-8 items-start">
-		<!-- Main Article Column -->
-		<div class="min-w-0">
-			<article
-				id="post-article"
-				class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] mb-6 onload-animation"
-			>
-				<!-- Article Meta Header -->
-				<div class="flex flex-wrap items-center justify-between gap-2 px-5 md:px-10 py-3 border-b border-[var(--border-hairline)] font-mono text-xs">
-					<div class="flex items-center gap-3">
-						<span
-							class="px-2 py-0.5 text-[#F7F5F0] font-bold tabular-nums"
-							style={`background-color: ${polarityColor};`}
-						>
-							{displayNo}
-						</span>
-						<a
-							href={getCategoryUrl(entry.data.category ?? null)}
-							class="font-bold hover:underline"
-							style={`color: ${polarityColor};`}
-						>
-							{category}
-						</a>
-					</div>
-					<div class="flex items-center gap-2 text-[var(--ink-muted)] tabular-nums">
-						<time>{formatDateToYYYYMMDD(entry.data.published)}</time>
-						<span>·</span>
-						<span>{words} 字 · {minutes} 分钟</span>
-					</div>
+	<div class="edition" style={`--accent: ${polarityColor}`}>
+		<header class="masthead onload-animation">
+			<div class="headline">
+				<div class="metadata font-mono">
+					<a href={getCategoryUrl(entry.data.category ?? null)}><b>{displayNo}</b>{category}</a>
+					<time datetime={formatDateToYYYYMMDD(entry.data.published)}>{formatDateToYYYYMMDD(entry.data.published)}</time>
+					<span>{words.toLocaleString("zh-CN")} 字 · {minutes} 分钟</span>
 				</div>
-
-				<!-- Title + Description (aligned to 68ch body column) -->
-				<div class="px-5 md:px-10 pt-6 md:pt-8 pb-5">
-					<div class="max-w-[68ch] mx-auto">
-						<h1
-							data-pagefind-body
-							data-pagefind-weight="10"
-							data-pagefind-meta="title"
-							class="font-display text-[28px] sm:text-[34px] md:text-[40px] leading-[1.18] font-black tracking-tight text-[var(--ink-primary)]"
-						>
-							{entry.data.title}
-						</h1>
-
-						{entry.data.description && (
-							<p class="mt-3 text-sm md:text-base text-[var(--ink-muted)] leading-relaxed">
-								{entry.data.description}
-							</p>
-						)}
-
-						{entry.data.tags && entry.data.tags.length > 0 && (
-							<div class="mt-4 flex flex-wrap gap-1.5 text-xs">
-								{entry.data.tags.map((tag) => (
-									<a
-										href={getTagUrl(tag)}
-										class="px-2 py-1 border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] transition-colors"
-									>
-										#{tag}
-									</a>
-								))}
-							</div>
-						)}
-					</div>
+				<h1 id="post-title" class="font-display" data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title">
+					{entry.data.title}
+				</h1>
+				{entry.data.description && <p>{entry.data.description}</p>}
+				<div class="tags">
+					{entry.data.tags?.map(tag => <a href={getTagUrl(tag)}>#{tag}</a>)}
 				</div>
-
-				<!-- Sparse Architectural Banner -->
-				<div class="border-y-[1.5px] border-[var(--border-strong)] h-20 md:h-24 overflow-hidden">
-					{entry.data.image ? (
-						<ImageWrapper
-							id="post-cover"
-							src={entry.data.image}
-							basePath={path.join("content/posts/", getDir(entry.id))}
-							class="w-full h-full"
-						/>
-					) : (
-						<ConstructivistArt
-							slug={entry.slug}
-							category={entry.data.category}
-							variant="banner"
-							index={Number(displayNo)}
-						/>
-					)}
-				</div>
-
-				<!-- Mobile/Tablet Collapsible Inline TOC -->
-				{tocHeadings.length > 0 && (
-					<details class="group xl:hidden border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/60">
-						<summary class="px-5 md:px-8 min-h-[44px] text-xs font-bold text-[var(--ink-primary)] cursor-pointer select-none flex items-center justify-between list-none">
-							<span>目录 ({tocHeadings.length})</span>
-							<span class="text-[var(--heat)] transition-transform duration-150 group-open:rotate-180">▾</span>
-						</summary>
-						<ol class="px-5 md:px-8 pb-4 space-y-1 text-sm">
-							{tocHeadings.map((h) => (
-								<li class={h.depth > 2 ? "pl-4" : ""}>
-									<a
-										data-no-swup
-										href={`#${h.slug}`}
-										class="flex items-center min-h-[40px] text-[var(--ink-secondary)] hover:text-[var(--heat)]"
-									>
-										{cleanHeadingText(h.text)}
-									</a>
-								</li>
-							))}
-						</ol>
-					</details>
-				)}
-
-				<!-- Long-form Literary Reading Column -->
-				<div class="px-5 md:px-10 py-8 md:py-10">
-					<Markdown class="max-w-[68ch] mx-auto">
-						<Content />
-					</Markdown>
-				</div>
-
-				<!-- License Block -->
-				{licenseConfig.enable && (
-					<div class="px-5 md:px-10 pb-8">
-						<License
-							title={entry.data.title}
-							slug={entry.slug}
-							pubDate={entry.data.published}
-							class="max-w-[68ch] mx-auto"
-						/>
-					</div>
-				)}
-			</article>
-
-			<!-- Giscus Comments -->
-			<Comments />
-
-			<!-- Prev / Next Navigation (full width when single-sided) -->
-			{(entry.data.nextSlug || entry.data.prevSlug) && (
-				<div class:list={["grid grid-cols-1 gap-4 mb-4", hasBothNeighbors && "md:grid-cols-2"]}>
-					{entry.data.nextSlug && (
-						<a
-							href={getPostUrlBySlug(entry.data.nextSlug)}
-							class="group border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 min-h-[48px] flex items-center justify-between gap-3 kinetic-hover hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)]"
-						>
-							<span class="text-xs font-bold text-[var(--heat)] shrink-0">
-								← 上一篇
-							</span>
-							<span class="font-bold text-sm truncate text-right">
-								{entry.data.nextTitle}
-							</span>
-						</a>
-					)}
-
-					{entry.data.prevSlug && (
-						<a
-							href={getPostUrlBySlug(entry.data.prevSlug)}
-							class="group border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 min-h-[48px] flex items-center justify-between gap-3 kinetic-hover hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)]"
-						>
-							<span class="font-bold text-sm truncate">
-								{entry.data.prevTitle}
-							</span>
-							<span class="text-xs font-bold text-[var(--cold)] shrink-0">
-								下一篇 →
-							</span>
-						</a>
-					)}
-				</div>
-			)}
-		</div>
-
-		<!-- Right Sticky TOC Rail (1280px+) -->
-		<aside
-			id="post-toc-rail"
-			class="hidden xl:block sticky top-20 border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
-			aria-label="文章目录"
-		>
-			<div class="flex items-center justify-between px-4 py-2.5 border-b border-[var(--border-hairline)] text-xs">
-				<span class="font-bold text-[var(--ink-primary)]">目录</span>
-				<span class="font-mono text-[var(--ink-muted)]">
-					<span id="toc-progress-pct" class="font-bold text-[var(--heat)] tabular-nums">0%</span>
-				</span>
 			</div>
-
-			<div class="h-[2px] w-full bg-[var(--bg-subtle)]">
-				<div
-					id="toc-progress-bar"
-					class="h-full bg-[var(--heat)] transition-[width] duration-75"
-					style="width: 0%;"
-				></div>
+			<div class="art">
+				{entry.data.image ? (
+					<ImageWrapper id="post-cover" src={entry.data.image} basePath={path.join("content/posts/", getDir(entry.id))} class="w-full h-full" />
+				) : (
+					<ConstructivistArt slug={entry.slug} category={entry.data.category} index={Number(displayNo)} />
+				)}
 			</div>
+		</header>
 
-			{tocHeadings.length > 0 ? (
-				<nav class="p-3.5 max-h-[65vh] overflow-y-auto">
-					<ol class="border-l-[1.5px] border-[var(--border-hairline)] space-y-1">
-						{tocHeadings.map((h) => (
-							<li>
-								<a
-									data-no-swup
-									data-toc-slug={h.slug}
-									href={`#${h.slug}`}
-									class:list={[
-										"block -ml-[1.5px] border-l-[2.5px] border-transparent py-1.5 text-xs leading-snug text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors",
-										h.depth > 2 ? "pl-5" : "pl-3",
-									]}
-								>
-									{cleanHeadingText(h.text)}
-								</a>
-							</li>
-						))}
-					</ol>
+		<div class="reading-grid">
+			<aside id="post-toc-rail" aria-label="阅读工具">
+				<div class="toolbar">
+					<button type="button" id="toc-toggle" aria-controls="post-contents" aria-expanded="true" hidden={!tocHeadings.length}>
+						目录 <span aria-hidden="true">⌄</span>
+					</button>
+					<strong>{tocHeadings.length ? "文章目录" : "阅读进度"}</strong>
+					<span id="toc-progress-pct" class="font-mono">0%</span>
+					<div class="sizes font-mono">
+						<button type="button" data-size="-1" aria-label="减小正文字号">A−</button>
+						<button type="button" data-size="1" aria-label="增大正文字号">A+</button>
+					</div>
+				</div>
+				<div class="track"><div id="toc-progress-bar"></div></div>
+				<nav id="post-contents" aria-label="文章目录">
+					{tocHeadings.map(h => (
+						<a data-no-swup data-toc-slug={h.slug} href={`#${h.slug}`} class:list={{sub: h.depth > 2}}>
+							{cleanHeadingText(h.text)}
+						</a>
+					))}
+					<a data-no-swup href="#top" class="top-link">↑ 返回顶部</a>
 				</nav>
-			) : (
-				<div class="p-4 text-xs text-[var(--ink-muted)]">
-					无子标题
-				</div>
-			)}
+			</aside>
+			<div class="min-w-0">
+				<article id="post-article" aria-labelledby="post-title">
+					<Markdown class="reading-copy mx-auto"><Content /></Markdown>
+					{licenseConfig.enable && (
+						<License title={entry.data.title} slug={entry.slug} pubDate={entry.data.published} class="reading-license mx-auto"/>
+					)}
+				</article>
 
-			<div class="px-3.5 py-2 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs">
-				<button
-					type="button"
-					onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
-					class="min-h-[32px] text-[var(--ink-muted)] hover:text-[var(--heat)] cursor-pointer font-bold"
-				>
-					↑ 返回顶部
-				</button>
-				<a href="/" class="min-h-[32px] inline-flex items-center text-[var(--ink-muted)] hover:text-[var(--cold)] font-bold">
-					首页 →
-				</a>
+				<!-- Giscus Comments -->
+				<Comments />
+
+				<!-- Prev / Next Navigation (full width when single-sided) -->
+				{(entry.data.nextSlug || entry.data.prevSlug) && (
+					<div class:list={["grid grid-cols-1 gap-4 mb-4", hasBothNeighbors && "md:grid-cols-2"]}>
+						{entry.data.nextSlug && (
+							<a
+								href={getPostUrlBySlug(entry.data.nextSlug)}
+								class="group border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 min-h-[48px] flex items-center justify-between gap-3 kinetic-hover hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)]"
+							>
+								<span class="text-xs font-bold text-[var(--heat)] shrink-0">
+									← 上一篇
+								</span>
+								<span class="font-bold text-sm break-words text-right">
+									{entry.data.nextTitle}
+								</span>
+							</a>
+						)}
+
+						{entry.data.prevSlug && (
+							<a
+								href={getPostUrlBySlug(entry.data.prevSlug)}
+								class="group border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 min-h-[48px] flex items-center justify-between gap-3 kinetic-hover hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)]"
+							>
+								<span class="font-bold text-sm break-words">
+									{entry.data.prevTitle}
+								</span>
+								<span class="text-xs font-bold text-[var(--cold)] shrink-0">
+									下一篇 →
+								</span>
+							</a>
+						)}
+					</div>
+				)}
 			</div>
-		</aside>
+		</div>
 	</div>
 </ConstructLayout>

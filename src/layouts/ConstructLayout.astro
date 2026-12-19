@@ -58,78 +58,104 @@ const palettePosts: PalettePost[] = rawPosts.map((p) => ({
 	function initPostTocRail() {
 		tocCleanup?.();
 		tocCleanup = null;
-
-		const article = document.getElementById("post-article");
+		const article = document.querySelector<HTMLElement>("#post-article .reading-copy");
 		const rail = document.getElementById("post-toc-rail");
-		if (!article || !rail) return;
+		const toggle = document.getElementById("toc-toggle");
+		const contents = document.getElementById("post-contents");
+		if (!article || !rail || !toggle || !contents) return;
 
-		const pctEl = document.getElementById("toc-progress-pct");
-		const barEl = document.getElementById("toc-progress-bar");
-		const links = Array.from(
-			rail.querySelectorAll<HTMLAnchorElement>("a[data-toc-slug]"),
-		);
+		const events = new AbortController();
+		const options = { signal: events.signal };
+		const compact = matchMedia("(max-width: 1023px)");
+		const pct = document.getElementById("toc-progress-pct")!;
+		const bar = document.getElementById("toc-progress-bar")!;
+		const links = Array.from(rail.querySelectorAll<HTMLAnchorElement>("[data-toc-slug]"));
+		const targets = links.map(link => document.getElementById(link.dataset.tocSlug!));
+		const sizes = rail.querySelectorAll<HTMLButtonElement>("[data-size]");
+		let size = 0;
+		try {
+			size = Number(localStorage.getItem("reader-size")) || 0;
+		} catch { /* Storage can be unavailable in private browsing. */ }
 
-		const targets: HTMLElement[] = [];
-		for (const link of links) {
-			const slug = link.dataset.tocSlug;
-			if (!slug) continue;
-			const target = document.getElementById(slug);
-			if (target) targets.push(target);
-		}
-
-		let activeSlug = targets[0]?.id || "";
-
-		const applyActive = (slug: string) => {
-			activeSlug = slug;
-			for (const link of links) {
-				const isCurrent = link.dataset.tocSlug === activeSlug;
-				link.classList.toggle("text-[var(--heat)]", isCurrent);
-				link.classList.toggle("font-bold", isCurrent);
-				link.classList.toggle("border-[var(--heat)]", isCurrent);
-				link.classList.toggle("text-[var(--ink-muted)]", !isCurrent);
-				link.classList.toggle("border-transparent", !isCurrent);
-			}
+		const setOpen = (open: boolean) => {
+			contents.hidden = !open;
+			toggle.setAttribute("aria-expanded", String(open));
 		};
+		rail.dataset.ready = "";
+		const resetMenu = () => setOpen(!compact.matches);
+		resetMenu();
+		compact.addEventListener("change", resetMenu, options);
+		toggle.addEventListener("click", () => setOpen(contents.hidden), options);
+		rail.addEventListener("keydown", e => {
+			if (compact.matches && e.key === "Escape") {
+				setOpen(false);
+				toggle.focus();
+			}
+		}, options);
+		contents.addEventListener("click", e => {
+			if (compact.matches && (e.target as Element).closest("a")) setOpen(false);
+		}, options);
 
-		const onScroll = () => {
-			const scrollTop = window.scrollY || document.documentElement.scrollTop;
-			const articleTop = article.getBoundingClientRect().top + scrollTop;
-			const startY = Math.max(0, articleTop - 80);
-			const endY = Math.max(
-				startY + 1,
-				articleTop + article.offsetHeight - window.innerHeight * 0.65,
-			);
-			const atBottom =
-				scrollTop + window.innerHeight >=
-				document.documentElement.scrollHeight - 8;
+		document.addEventListener("click", e => {
+			if (compact.matches && !contents.hidden && !rail.contains(e.target as Node)) setOpen(false);
+		}, options);
 
-			const rawPct = atBottom
-				? 100
-				: Math.round(((scrollTop - startY) / (endY - startY)) * 100);
-			const pct = Math.min(100, Math.max(0, rawPct));
+		const applySize = () => {
+			size = Math.max(-2, Math.min(4, size));
+			article.style.setProperty("--size-step", size + "px");
+			sizes.forEach(btn => {
+				btn.disabled = Number(btn.dataset.size) < 0 ? size <= -2 : size >= 4;
+			});
+		};
+		applySize();
+		sizes.forEach(btn => btn.addEventListener("click", () => {
+			const anchor = Array.from(article.querySelectorAll("p, h2, h3, li"))
+				.find(el => el.getBoundingClientRect().bottom > 160);
+			const before = anchor?.getBoundingClientRect().top;
+			size += Number(btn.dataset.size);
+			applySize();
+			if (anchor && before !== undefined) {
+				window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: "instant" });
+			}
+			try { localStorage.setItem("reader-size", String(size)); } catch {}
+		}, options));
 
-			if (pctEl) pctEl.textContent = `${pct}%`;
-			if (barEl) barEl.style.width = `${pct}%`;
+		let active = -1;
+		const update = () => {
+			const rect = article.getBoundingClientRect();
+			const offset = compact.matches ? 145 : 106;
+			const distance = Math.max(1, rect.height - innerHeight + offset);
+			const progress = Math.min(100, Math.max(0, Math.floor(100 * (offset - rect.top) / distance)));
+			pct.textContent = progress + "%";
+			bar.style.transform = `scaleX(${progress / 100})`;
 
-			let current = targets[0]?.id || "";
-			for (const el of targets) {
-				if (el.getBoundingClientRect().top <= 140) {
-					current = el.id;
+			let current = 0;
+			targets.forEach((el, i) => {
+				if (el && el.getBoundingClientRect().top <= offset + 16) current = i;
+			});
+			if (progress === 100) current = links.length - 1;
+			if (current === active) return;
+			links[active]?.removeAttribute("aria-current");
+			active = current;
+			const link = links[current];
+			if (!link) return;
+			link.setAttribute("aria-current", "location");
+			if (!compact.matches) {
+				const row = link.getBoundingClientRect();
+				const box = contents.getBoundingClientRect();
+				if (row.bottom > box.bottom || row.top < box.top) {
+					contents.scrollTop += row.top - box.top - box.height / 2;
 				}
 			}
-			if (current && current !== activeSlug) {
-				applyActive(current);
-			}
 		};
-
-		if (activeSlug) applyActive(activeSlug);
-		onScroll();
-		window.addEventListener("scroll", onScroll, { passive: true });
-		window.addEventListener("resize", onScroll, { passive: true });
-
+		const observer = new ResizeObserver(update);
+		observer.observe(article);
+		window.addEventListener("scroll", update, { ...options, passive: true });
+		window.addEventListener("resize", update, options);
+		update();
 		tocCleanup = () => {
-			window.removeEventListener("scroll", onScroll);
-			window.removeEventListener("resize", onScroll);
+			events.abort();
+			observer.disconnect();
 		};
 	}
 

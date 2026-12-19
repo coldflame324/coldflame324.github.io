@@ -1,0 +1,228 @@
+.edition {
+	--measure: 43rem;
+	--anchor-offset: 106px;
+	max-width: 76rem;
+	margin-inline: auto;
+}
+
+.edition .masthead {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 37%;
+	background: var(--bg-surface);
+	border: 1px solid var(--border-strong);
+}
+
+.edition .headline {
+	padding: clamp(1.6rem, 3vw, 2.8rem);
+	overflow-wrap: anywhere;
+}
+
+.edition .art {
+	position: relative;
+	overflow: hidden;
+	clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.edition .art > * {
+	position: absolute;
+	inset: 0;
+}
+
+.edition .metadata,
+.edition .metadata a,
+.edition .tags {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: .6rem 1.1rem;
+	font-size: .8125rem;
+	color: var(--ink-muted);
+}
+
+.edition .metadata a {
+	color: var(--ink-primary);
+	font-weight: 700;
+	gap: .6rem;
+}
+
+.edition .metadata b {
+	padding: .2rem .5rem;
+	background: var(--accent);
+	color: white;
+}
+
+#post-title {
+	font-weight: 900;
+	font-size: clamp(2rem, 3.3vw, 2.875rem);
+	line-height: 1.29;
+	letter-spacing: -.035em;
+	margin: 1.15rem 0 .85rem;
+	text-wrap: balance;
+	scroll-margin-top: 15rem;
+}
+
+.edition .headline p {
+	color: var(--ink-secondary);
+	line-height: 1.8;
+	text-wrap: pretty;
+}
+
+.edition .tags:not(:empty) {margin-top: 1rem}
+.edition .headline a:hover {color: var(--accent); text-decoration: underline}
+
+.reading-grid {
+	display: grid;
+	align-items: start;
+	grid-template-columns: minmax(0, 1fr) 17rem;
+	gap: 2rem;
+	margin-top: 2rem;
+}
+
+#post-article {
+	background: var(--bg-surface);
+	padding: clamp(2rem, 4vw, 4rem) 6%;
+	margin-bottom: 1.5rem;
+	border: 1px solid var(--border-hairline);
+}
+
+#post-article .reading-license,
+#post-article .reading-copy {
+	max-width: var(--measure);
+}
+
+#post-article .reading-license {
+	margin-top: 3rem;
+	border-color: var(--border-hairline);
+	background: var(--bg-page);
+}
+
+#post-article .reading-copy {
+	font-size: calc(max(18px, 1.125rem) + var(--size-step, 0px));
+	overflow-wrap: anywhere;
+	color: var(--ink-secondary);
+	letter-spacing: .018em;
+}
+
+#post-article :is(p, li) {line-height: 1.95}
+#post-article .reading-copy p {margin-block: 1.2em}
+#post-article :is(h1,h2,h3,h4,h5,h6,[id]) {scroll-margin-top: var(--anchor-offset)}
+#post-article .reading-copy strong {color: var(--ink-primary)}
+#post-article .reading-copy h2 {
+	font-size: 1.45em;
+	line-height: 1.45;
+	padding: 0 0 0 .85em;
+	margin: 2.3em 0 .8em;
+	border: none;
+	text-wrap: pretty;
+}
+
+#post-article .reading-copy h2::before {
+	top: .24em;
+	left: .12em;
+	width: .33em;
+	height: .95em;
+	background: var(--accent);
+	transform: skewX(-14deg);
+}
+
+#post-article .reading-copy > section:first-child > h2,
+#post-article .reading-copy > :first-child,
+#post-article .post-subtitle + section > h2 {margin-top: 0}
+#post-article h3 {font-size: 1.16em; line-height: 1.55}
+#post-article blockquote:not(.admonition) {
+	padding: .8em 1.2em;
+	background: var(--bg-page);
+	border-left: 3px solid var(--accent);
+	font-size: 1em;
+}
+#post-article blockquote p:first-child {margin-top: 0}
+#post-article blockquote p:last-child {margin-bottom: 0}
+#post-article .reading-copy blockquote + p:has(> strong:only-child) {margin-top: -.8em}
+#post-article table {display: block; overflow-x: auto}
+
+#post-toc-rail {
+	position: sticky;
+	top: 6rem;
+	grid-column: 2;
+	grid-row: 1;
+	background: var(--bg-surface);
+	border: 1px solid var(--border-strong);
+	z-index: 10;
+}
+
+#post-toc-rail .toolbar,
+#post-toc-rail .sizes {
+	display: flex;
+	align-items: center;
+}
+
+#post-toc-rail .toolbar {padding: .45rem .75rem; font-size: .9rem; gap: .7rem}
+#post-toc-rail .sizes {margin-left: auto}
+#post-toc-rail button {min-width: 40px; min-height: 40px; font-weight: 700}
+#post-toc-rail button:hover:enabled {color: var(--accent)}
+#post-toc-rail button:disabled {opacity: .35}
+#toc-toggle, #post-toc-rail:not([data-ready]) .toolbar {display: none}
+#post-toc-rail:not([data-ready]) {position: static}
+#toc-progress-pct {font-size: max(13px, .8rem); font-weight: 700; color: var(--ink-muted)}
+#post-toc-rail .track {height: 3px; background: var(--bg-subtle)}
+#toc-progress-bar {height: 100%; transform-origin: left; transform: scaleX(0); background: var(--accent)}
+#post-contents {
+	max-height: calc(100dvh - 12rem);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: .7rem;
+	font-size: max(15px, .9rem);
+}
+
+#post-contents a {
+	display: block;
+	padding: .6rem .7rem;
+	line-height: 1.55;
+	color: var(--ink-secondary);
+	border-left: 3px solid transparent;
+	overflow-wrap: anywhere;
+}
+#post-contents a.sub {padding-left: 1.65rem; font-size: .92em}
+#post-contents a:hover {background: var(--bg-subtle)}
+#post-contents a[aria-current] {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 8%, transparent);
+	color: var(--ink-primary);
+	font-weight: 700;
+}
+#post-contents .top-link {border-top: 1px solid var(--border-hairline); margin-top: .5rem}
+
+@media (max-width: 1023px) {
+	.edition {--anchor-offset: 145px}
+	.reading-grid {grid-template-columns: minmax(0,1fr); gap: 0; margin-top: 1.2rem}
+	#post-toc-rail {grid-column: 1; top: calc(4.5rem + 1px); border-color: var(--border-hairline); border-bottom: 0}
+	#post-toc-rail .toolbar {padding: .2rem 1rem}
+	#post-toc-rail .toolbar strong {display: none}
+	#post-toc-rail[data-ready] #toc-toggle:not([hidden]) {display: block}
+	#toc-toggle span {display: inline-block; vertical-align: .1em}
+	#toc-toggle[aria-expanded="true"] span {transform: rotate(180deg)}
+	#post-toc-rail[data-ready] #post-contents {
+		position: absolute;
+		inset: 100% 0 auto;
+		background: var(--bg-surface);
+		border-bottom: 1px solid var(--border-strong);
+		box-shadow: 0 10px 12px #0001;
+		max-height: min(55dvh, 28rem);
+	}
+}
+
+@media (max-width: 767px) {
+	.edition {margin-inline: -.5rem}
+	.edition .masthead {grid-template-columns: 1fr}
+	.edition .art {height: clamp(5rem, 23vw, 8rem); clip-path: none}
+	.edition .headline {padding: 1.25rem 1rem}
+	.edition .headline p {font-size: max(15px, .9375rem)}
+	.edition .metadata, .edition .tags {gap: .45rem .8rem; font-size: max(12px, .75rem)}
+	#post-title {font-size: clamp(1.65rem, 6.7vw, 2rem); margin-block: .9rem .65rem}
+	#post-toc-rail {top: calc(4rem + 1px)}
+	#post-article {padding: 1.7rem 1rem}
+	#post-article .reading-copy {font-size: calc(max(17px, 1.0625rem) + var(--size-step, 0px)); letter-spacing: .01em}
+	#post-article .reading-copy h2 {font-size: 1.28em}
+	#post-article .reading-license {padding: 1rem}
+	#post-article .reading-license > .grid {grid-template-columns: 1fr 1.5fr}
+}
