@@ -1,0 +1,21 @@
+---
+interface Props { title: string }
+const { title } = Astro.props;
+const parts = title.match(/^(.+?)——(.+)$/);
+---
+{parts ? (
+	<Fragment><span data-headline>{parts[1]}</span><span class="sr-only">——</span><span data-subtitle>{parts[2]}</span></Fragment>
+) : title}
+
+<style>
+	[data-subtitle] {
+		display: block;
+		margin-top: .35em;
+		font-size: max(.64em, 15px);
+		font-weight: 600;
+		line-height: 1.45;
+		letter-spacing: 0;
+		color: var(--ink-secondary);
+		text-wrap: pretty;
+	}
+</style>

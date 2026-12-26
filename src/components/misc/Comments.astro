@@ -23,6 +23,10 @@ const {
 const visible = giscusConfig.enable && enabled;
 ---
 
+<style>
+	.giscus-container :global(iframe) {max-width: 100%}
+</style>
+
 {
 	visible && (
 		<section

@@ -2,6 +2,7 @@
 import "../../styles/reader.css";
 import path from "node:path";
 import ConstructivistArt from "@components/construct/ConstructivistArt.astro";
+import PrintTitle from "@components/construct/PrintTitle.astro";
 import Comments from "@components/misc/Comments.astro";
 import ImageWrapper from "@components/misc/ImageWrapper.astro";
 import KatexStyles from "@components/misc/KatexStyles.astro";
@@ -85,9 +86,9 @@ const hasBothNeighbors = Boolean(entry.data.nextSlug && entry.data.prevSlug);
 					<span>{words.toLocaleString("zh-CN")} 字 · {minutes} 分钟</span>
 				</div>
 				<h1 id="post-title" class="font-display" data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title">
-					{entry.data.title}
+					<PrintTitle title={entry.data.title}/>
 				</h1>
-				{entry.data.description && <p>{entry.data.description}</p>}
+				{entry.data.description && headings[0]?.slug !== "摘要" && <p>{entry.data.description}</p>}
 				<button id="resume" type="button" hidden></button>
 				<div class="tags">
 					{entry.data.tags?.map(tag => <a href={getTagUrl(tag)}>#{tag}</a>)}

@@ -19,6 +19,7 @@
 
 .edition .art {
 	position: relative;
+	min-height: 14rem;
 	overflow: hidden;
 	clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%);
 }
@@ -214,7 +215,7 @@
 @media (max-width: 767px) {
 	.edition {margin-inline: -.5rem}
 	.edition .masthead {grid-template-columns: 1fr}
-	.edition .art {aspect-ratio: 8 / 3; clip-path: none}
+	.edition .art {aspect-ratio: 8 / 3; min-height: 0; clip-path: none}
 	.edition .headline {padding: 1.25rem 1rem}
 	.edition .headline p {font-size: max(15px, .9375rem)}
 	.edition .metadata, .edition .tags {gap: .45rem .8rem; font-size: max(12px, .75rem)}

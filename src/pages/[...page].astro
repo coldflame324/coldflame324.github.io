@@ -1,6 +1,7 @@
 ---
 import ConstructivistArt from "@components/construct/ConstructivistArt.astro";
 import Horizon from "@components/construct/Horizon.astro";
+import PrintTitle from "@components/construct/PrintTitle.astro";
 import Pagination from "@components/control/Pagination.astro";
 import ImageWrapper from "@components/misc/ImageWrapper.astro";
 import ConstructLayout from "@layouts/ConstructLayout.astro";
@@ -81,7 +82,7 @@ const renderedEntries = await Promise.all(
 								<time datetime={formatDateToYYYYMMDD(entry.data.published)}>{formatDateToYYYYMMDD(entry.data.published)}</time>
 								<span>{minutes} 分钟</span>
 							</div>
-							<h3 class="font-display">{entry.data.title}</h3>
+							<h3 class="font-display"><PrintTitle title={entry.data.title}/></h3>
 							{lead && <p>{entry.data.description || excerpt}</p>}
 							<div class="keywords">
 								{entry.data.tags?.slice(0, lead ? 3 : 2).map(tag => <span>#{tag}</span>)}
