@@ -1,7 +1,36 @@
 <ambient-record>
-	<button type="button" aria-label="播放原创环境音乐《余烬》" aria-pressed="false" class="font-mono">
-		<span aria-hidden="true"></span>
-		<small>余烬　▷</small>
+	<button type="button" aria-label="播放原创环境音乐《余烬》" aria-pressed="false">
+		<svg class="deck" viewBox="0 0 164 120" aria-hidden="true">
+			<g class="disc" fill="currentColor">
+				<circle cx="58" cy="60" r="57" />
+				<g stroke="var(--bg-surface)" fill="none">
+					{[50, 46, 37, 33, 29].map(r => <circle cx="58" cy="60" r={r} stroke-width=".85" />)}
+					<path d="M58 6a54 54 0 0 1 38 16M4 60a54 54 0 0 0 16 38" stroke-width="2" />
+				</g>
+				<circle cx="58" cy="60" r="23" fill="var(--label)" />
+				<path d="M37 69L75 45 79 51 41 75Z" fill="var(--bg-surface)" />
+				<path d="M46 47h11v3H46zM60 71h10v3H60z" />
+				<circle cx="58" cy="60" r="4" />
+				<circle cx="58" cy="60" r="1.6" fill="var(--bg-surface)" />
+			</g>
+			<g class="arm" fill="var(--needle)">
+				<path d="M143 10L124 73 107 93" fill="none" stroke="var(--needle)" stroke-width="6"/>
+				<path d="M100 96L115 78 124 86 109 104Z" />
+				<path d="M104 97l-4 5" stroke="currentColor" stroke-width="2.5"/>
+			</g>
+			<circle cx="141" cy="17" r="14" fill="currentColor" />
+			<circle cx="141" cy="17" r="7" fill="var(--bg-surface)" />
+			<circle cx="141" cy="17" r="4" fill="var(--needle)" />
+			<path d="M135 110h22m-11-11v19" stroke="currentColor" stroke-width="1.5"/>
+		</svg>
+		<span class="sleeve">
+			<span class="catalog font-mono">CF—01 <i></i></span>
+			<span class="title">EMBERS</span>
+			<span class="controls">
+				<b class="font-display">余烬</b>
+				<span class="action"><i></i><small>播放</small></span>
+			</span>
+		</span>
 	</button>
 </ambient-record>
 
@@ -22,7 +51,7 @@
 					} else if (audio.state === "running") await audio.suspend();
 					else await audio.resume();
 					const playing = audio.state === "running";
-					label.textContent = playing ? "余烬　Ⅱ" : "余烬　▷";
+					label.textContent = playing ? "暂停" : "播放";
 					button.setAttribute("aria-pressed", String(playing));
 					button.setAttribute("aria-label", (playing ? "暂停" : "播放") + "原创环境音乐《余烬》");
 				} catch {
@@ -38,17 +67,58 @@
 	if (!customElements.get("ambient-record")) customElements.define("ambient-record",AmbientRecord);
 </script>
 <style>
-	button {display:flex;align-items:center;gap:.6rem;margin-top:.45rem;min-height:36px;font-size:14px;color:var(--ink-primary)}
-	button:hover {color:var(--primary)}
-	span {
-		display:block;width:28px;height:28px;border-radius:50%;
-		background:radial-gradient(circle,#fefcf5 0 4%,var(--primary) 5% 28%,transparent 29%),
-			conic-gradient(transparent,#ffffff4d,transparent 26%,transparent 50%,#ffffff4d,transparent 78%),
-			repeating-radial-gradient(circle,#101215 0 2px,#353740 2px 3px);
-		border:1px solid var(--ink-muted)
+	ambient-record {
+		--label: var(--heat);
+		--needle: var(--cold);
+		display: block;
+		width: clamp(278px, 24vw, 336px);
+		max-width: 100%;
 	}
-	@media (prefers-reduced-motion:no-preference) {
-		[aria-pressed="true"] span {animation:spin-record 3s linear infinite}
-		@keyframes spin-record {to {transform:rotate(1turn)}}
+	:global(.dark) ambient-record {
+		--label: #2852dc;
+		--needle: #ff5534;
 	}
+	button {
+		display: grid;
+		grid-template-columns: 50% 1fr;
+		align-items: center;
+		gap: 6%;
+		width: 100%;
+		text-align: left;
+		color: var(--ink-primary);
+		cursor: pointer;
+	}
+	button:disabled {cursor: wait}
+	.deck {display: block; width: 100%; overflow: visible}
+	.disc {transform-origin: 58px 60px}
+	.arm {transform-origin: 141px 17px; transform: rotate(-5deg)}
+	[aria-pressed="true"] .arm {transform: rotate(15deg)}
+	.sleeve {display: grid; gap: 6px}
+	.catalog, .controls, .action {display: flex; align-items: center}
+	.catalog, .controls {justify-content: space-between}
+	.catalog {font-size: 12px; font-weight: 700; letter-spacing: .08em}
+	.catalog i {width: 30px; height: 9px; transform: skew(-22deg); border-inline: 6px solid var(--needle)}
+	.catalog i::after {content: ""; display: block; margin: auto; width: 6px; height: 9px; background: var(--needle)}
+	.title {font: 700 clamp(31px, 2.8vw, 39px)/1.12 var(--type-print); letter-spacing: -.025em}
+	.controls {border-top: 1.5px solid; padding-top: 6px; font-size: 14px}
+	.action {gap: 6px; font-weight: 700}
+	small {font-size: 12px}
+	.action i {width: 10px; height: 12px; background: currentColor; clip-path: polygon(0 0,100% 50%,0 100%)}
+	[aria-pressed="true"] .action i {background: none; clip-path: none; border-inline: 3.5px solid}
+	button:is(:hover,:focus-visible) .action, [aria-pressed="true"] .action {color: var(--primary)}
+	@media (prefers-reduced-motion: no-preference) {
+		.arm {transition: transform 320ms cubic-bezier(.25,.75,.25,1)}
+		.disc {animation: spin-record 4s linear infinite paused}
+		[aria-pressed="true"] .disc {animation-play-state: running}
+		@keyframes spin-record {to {transform: rotate(1turn)}}
+	}
+	:global(body:has(.edition.focused)) button {
+		width: auto;
+		display: flex;
+		min-height: 42px;
+		gap: 6px;
+	}
+	:global(body:has(.edition.focused)) :is(.catalog,.title,.controls b) {display: none}
+	:global(body:has(.edition.focused)) .deck {width: 40px}
+	:global(body:has(.edition.focused)) .controls {border: none; padding: 0}
 </style>

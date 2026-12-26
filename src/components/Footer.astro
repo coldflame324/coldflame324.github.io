@@ -15,13 +15,13 @@ const { enable: statsEnabled, apiUrl } = visitorStatsConfig;
 			<a href="#top" data-no-swup aria-label="返回顶部">TOP ↑</a>
 		</div>
 		<div class="signature">
-			<a class="wordmark font-display" href={url("/")} aria-label={siteConfig.title}>
-				篝火边<span>，</span>冷饮摊
-			</a>
-			<div class="listen">
-				<RecordPlayer />
+			<div class="mast">
+				<a class="wordmark font-display" href={url("/")} aria-label={siteConfig.title}>
+					篝火边<span>，</span>冷饮摊
+				</a>
 				<p>一边是余烬的暖，一边是碎冰的凉。</p>
 			</div>
+			<RecordPlayer />
 		</div>
 		<div class="endpoints">
 			<p>&copy; {currentYear} {profileConfig.name}　/　Powered by <a href="https://astro.build" target="_blank" rel="noopener noreferrer">Astro</a></p>
@@ -50,9 +50,7 @@ const { enable: statsEnabled, apiUrl } = visitorStatsConfig;
 	.signature {justify-content:space-between;padding:clamp(1.5rem,3vw,3rem) 0;border-bottom:1px solid}
 	.wordmark {font-weight:900;font-size:clamp(54px,8.5vw,116px);line-height:1.15;letter-spacing:-.075em}
 	.wordmark span {color:var(--primary)}
-	.listen {font-size:14px;text-align:right}
-	.listen :global(button) {margin-left:auto;margin-bottom:.5rem}
-	.listen :global(button span) {width:52px;height:52px}
+	.mast p {font-size:14px;letter-spacing:.08em;margin-top:1rem;color:var(--ink-secondary)}
 	.endpoints {margin-top:1rem;font-size:13px}
 	nav {font-weight:700}
 	nav a,.register a {padding:.4rem 0}
@@ -64,12 +62,13 @@ const { enable: statsEnabled, apiUrl } = visitorStatsConfig;
 		.imprint {padding:1.2rem}
 		.signature {display:block}
 		.wordmark {font-size:12.7vw}
-		.listen {display:flex;justify-content:space-between;align-items:center;margin-top:1rem;font-size:12px}
-		.listen :global(button span) {width:32px;height:32px}
+		.mast {margin-bottom:1.6rem}
+		.mast p {font-size:13px;margin-top:.65rem}
+		.signature :global(ambient-record) {width:min(100%,310px)}
 		.endpoints nav {margin:0;width:100%;gap:.9rem;flex-wrap:wrap}
 		.keys {display:none}
 	}
-	@media(max-width:400px){.listen p {max-width:11em;text-wrap:balance}.register {font-size:12px;gap:.6rem}}
+	@media(max-width:400px){.register {font-size:12px;gap:.6rem}}
 </style>
 
 <script>
