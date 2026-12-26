@@ -171,5 +171,31 @@
 }
 
 @media (hover: hover) {
-	article h3 a:hover, .cover h1:hover {text-shadow: 1.5px 0 var(--cold), -1.5px 0 var(--heat)}
+	.cover h1:hover {text-shadow: 1.5px 0 var(--cold), -1.5px 0 var(--heat)}
+}
+
+:root {
+	--type-print: "Oswald Variable", "Arial Narrow", sans-serif;
+}
+.print-label {
+	font: 600 14px/1.4 var(--type-print);
+	letter-spacing: .1em;
+	text-transform: uppercase;
+}
+.press-marks {
+	display: inline-block;
+	width: 94px;
+	height: 12px;
+	background: linear-gradient(90deg, var(--ink-primary) 0 16%, transparent 16% 20%,
+		var(--heat) 20% 36%, transparent 36% 40%, var(--cold) 40% 56%, transparent 56% 64%,
+		var(--ink-primary) 64% 65%, transparent 65%),
+		repeating-linear-gradient(-60deg, var(--ink-primary) 0 2px, transparent 2px 5px) right/32% 100% no-repeat;
+}
+:root.dark body {
+	background-image: linear-gradient(90deg, #81baff08 1px, transparent 1px),
+		linear-gradient(#81baff08 1px, transparent 1px);
+	background-size: 40px 40px;
+}
+@media (prefers-reduced-motion: reduce) {
+	#theme-wipe {display:none}
 }

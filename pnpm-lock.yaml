@@ -35,6 +35,9 @@ importers:
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.2.8
         version: 5.2.8
+      '@fontsource-variable/oswald':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/noto-sans-sc':
         specifier: ^5.3.2
         version: 5.3.2
@@ -1253,6 +1256,9 @@ packages:
 
   '@fontsource-variable/jetbrains-mono@5.2.8':
     resolution: {integrity: sha512-WBA9elru6Jdp5df2mES55wuOO0WIrn3kpXnI4+W2ek5u3ZgLS9XS4gmIlcQhiZOWEKl95meYdvK7xI+ETLCq/Q==}
+
+  '@fontsource-variable/oswald@6.0.0':
+    resolution: {integrity: sha512-7gV6QCkB0dKKF0gISzHXVbp34kEljwLgJUKehPoA7yKM5jt39WQdSf4Fi7GGr4kJPjQKPonTo71kalUO0bq/tQ==}
 
   '@fontsource/noto-sans-sc@5.3.2':
     resolution: {integrity: sha512-xtDKISO6CeW/gY7TlhAl6DGonszf4cxSqUyqeEOev+JjnKyJBVvnGq9ldXCyypcO3np86qI48Y8EYSwQ++sj2w==}
@@ -6763,6 +6769,8 @@ snapshots:
       '@expressive-code/core': 0.41.4
 
   '@fontsource-variable/jetbrains-mono@5.2.8': {}
+
+  '@fontsource-variable/oswald@6.0.0': {}
 
   '@fontsource/noto-sans-sc@5.3.2': {}
 

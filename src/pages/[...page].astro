@@ -40,7 +40,7 @@ const renderedEntries = await Promise.all(
 	{page.currentPage === 1 && (
 		<section class="cover onload-animation">
 			<div class="copy">
-				<div class="folio font-mono"><i></i> COLDFLAME <span>/</span> 个人博客</div>
+				<div class="folio print-label"><i></i> COLDFLAME <span>/</span> 个人博客</div>
 				<h1 class="font-display">篝火边<span>，</span><br/>冷饮摊</h1>
 				<p>一边是余烬的暖，一边是碎冰的凉。</p>
 				<div class="byline">
@@ -58,104 +58,45 @@ const renderedEntries = await Promise.all(
 	)}
 
 	<div class="index-head">
-		<h2 class="font-display">最新文章 <span class="font-mono">/ {String(page.total).padStart(2,"0")}</span></h2>
+		<h2 class="font-display">最新文章 <span class="print-label">LATEST　/ {String(page.total).padStart(2,"0")}</span></h2>
 		<nav aria-label="文章分类">
 			<a href={url("/archive/")}>全部</a>
 			{categories.map(cat=><a href={cat.url || getCategoryUrl(cat.name)}>{cat.name} <small>{cat.count}</small></a>)}
 		</nav>
 	</div>
 
-	<div class="articles grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 onload-animation">
-		{renderedEntries.map(({ entry, displayNo, words, minutes, excerpt }) => {
-			const postUrl = getPostUrlBySlug(entry.slug);
-			const cat = entry.data.category || "归档";
-			const polarity = getCategoryPolarityColor(cat);
-
+	<div class="articles">
+		{renderedEntries.map(({ entry, displayNo, words, minutes, excerpt }, i) => {
+			const lead = i === 0;
+			const category = entry.data.category || "归档";
 			return (
-				<article class="group relative flex flex-col justify-between transition-shadow">
-					<div>
-						{/* Top Full-Width Constructivist Card Cover */}
-						<div class="aspect-[2.65] border-b-[1.5px] border-[var(--border-strong)] overflow-hidden">
-							<ConstructivistArt
-								slug={entry.slug}
-								category={entry.data.category}
-								index={Number(displayNo)}
-								class="group-hover:scale-[1.02] transition-transform duration-200"
-							/>
+				<article class:list={{ lead }} style={`--tone:${getCategoryPolarityColor(category)}`}>
+					<a href={getPostUrlBySlug(entry.slug)}>
+						<div class="illustration story-art">
+							<ConstructivistArt slug={entry.slug} category={entry.data.category} index={Number(displayNo)} />
 						</div>
-
-						<div class="p-5 md:p-6">
-							<div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-hairline)] font-mono text-xs">
-								<div class="flex items-center gap-2">
-									<span class="px-1.5 py-0.5 font-bold bg-[var(--ink-primary)] text-[var(--bg-page)] group-hover:bg-[var(--heat)] group-hover:text-[#F7F5F0] transition-colors tabular-nums">
-										{displayNo}
-									</span>
-									<span class="font-bold" style={`color: ${polarity};`}>
-										{cat}
-									</span>
-								</div>
-								<time class="text-[var(--ink-muted)] tabular-nums">
-									{formatDateToYYYYMMDD(entry.data.published)}
-								</time>
+						<div class="story">
+							<div class="meta font-mono">
+								<b>{category}</b>
+								<time datetime={formatDateToYYYYMMDD(entry.data.published)}>{formatDateToYYYYMMDD(entry.data.published)}</time>
+								<span>{minutes} 分钟</span>
 							</div>
-
-							<h3 class="font-display text-xl font-black tracking-tight leading-snug text-[var(--ink-primary)] group-hover:text-[var(--heat)] transition-colors">
-								<a href={postUrl} class="after:absolute after:inset-0">
-									{entry.data.title}
-								</a>
-							</h3>
-
-							<p class="mt-2.5 text-sm text-[var(--ink-secondary)] leading-relaxed line-clamp-2">
-								{entry.data.description || excerpt}
-							</p>
-
-							{entry.data.tags && entry.data.tags.length > 0 && (
-								<div class="pointer-events-none mt-3.5 flex flex-wrap gap-1.5 text-xs">
-									{entry.data.tags.slice(0, 2).map((tag) => (
-										<span class="px-2 py-0.5 border border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-page)]/60">
-											#{tag}
-										</span>
-									))}
-								</div>
-							)}
+							<h3 class="font-display">{entry.data.title}</h3>
+							{lead && <p>{entry.data.description || excerpt}</p>}
+							<div class="keywords">
+								{entry.data.tags?.slice(0, lead ? 3 : 2).map(tag => <span>#{tag}</span>)}
+								{lead && <span class="font-mono">{words.toLocaleString("zh-CN")} 字</span>}
+							</div>
 						</div>
-					</div>
-
-					<div class="px-5 md:px-6 pb-4 pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between font-mono text-xs text-[var(--ink-muted)] tabular-nums">
-						<span>{words} 字 · {minutes} 分钟</span>
-						<span class="font-bold text-[var(--ink-primary)] group-hover:text-[var(--heat)] transition-colors">
-							阅读 →
-						</span>
-					</div>
+						<span class="serial" aria-hidden="true">{displayNo}</span>
+					</a>
 				</article>
 			);
 		})}
-
-		{renderedEntries.length % 3 !== 0 && (
-			<div
-				class:list={[
-					"hidden lg:flex flex-col justify-between border-r-[1.5px] border-b-[1.5px] border-[var(--border-strong)] p-6 arch-grid-bg",
-					renderedEntries.length % 3 === 1 ? "lg:col-span-2" : "lg:col-span-1",
-				]}
-			>
-				<div class="my-auto py-4">
-					<p class="font-display text-lg font-bold text-[var(--ink-primary)]">
-						「在篝火边支了个冷饮摊，随便写点东西。」
-					</p>
-					<p class="mt-2 text-sm text-[var(--ink-muted)] max-w-md leading-relaxed">
-						本页共 {renderedEntries.length} 篇文章，约 {renderedEntries.reduce((sum, item) => sum + item.words, 0).toLocaleString()} 字。
-					</p>
-				</div>
-				<div class="flex items-center gap-2.5 text-xs font-bold">
-					<a href={url("/archive/")} class="btn-construct min-h-[40px]">
-						全部归档 →
-					</a>
-					<a href={url("/rss.xml")} target="_blank" class="btn-construct btn-construct-heat min-h-[40px]">
-						RSS 订阅
-					</a>
-				</div>
-			</div>
-		)}
+	</div>
+	<div class="index-end">
+		<span class="font-mono">本页 {renderedEntries.length} 篇　/　{renderedEntries.reduce((sum,item) => sum + item.words, 0).toLocaleString("zh-CN")} 字</span>
+		<a href={url("/archive/")}>浏览全部归档 ↗</a>
 	</div>
 
 	<Pagination page={page} />
@@ -178,14 +119,69 @@ const renderedEntries = await Promise.all(
 	.byline a:hover {color:var(--heat)}
 	.index-head {justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:2px solid;margin:36px 0 20px;padding-bottom:12px}
 	h2 {font-size:26px;letter-spacing:-.04em;font-weight:900;gap:12px}
-	h2::before {content:'';background:var(--heat);width:9px;height:24px;transform:skew(-15deg);margin-left:3px}
+	h2::before {content:'';background:var(--primary);width:9px;height:24px;transform:skew(-15deg);margin-left:3px}
 	h2 span {font-size:14px;color:var(--ink-muted);letter-spacing:0}
 	.index-head nav {gap:7px;flex-wrap:wrap}
 	.index-head a {font-size:13px;padding:7px 14px;border:1px solid var(--border-hairline);font-weight:700}
 	.index-head small {margin-left:5px}
 	.index-head a:first-child,.index-head a:hover {background:var(--ink-primary);color:var(--bg-page)}
-	.articles > * {border:1px solid var(--border-strong);background-color:var(--bg-surface)}
-	article:hover {box-shadow:4px 4px var(--ink-primary)}
+	.articles {display:grid;grid-template-columns:1.15fr 1fr;gap:0 clamp(20px,2.6vw,42px)}
+	article {min-width:0;border-bottom:1px solid var(--line-divider);display:grid}
+	article a {display:grid;position:relative;align-items:center;grid-template-columns:30% minmax(0,1fr);gap:1.2rem;padding:1.45rem 0}
+	.illustration {overflow:hidden;align-self:stretch;position:relative;min-height:110px;border:1px solid var(--border-hairline)}
+	.illustration :global(svg) {position:absolute;inset:0;transition:transform 300ms ease}
+	.meta,.keywords,.index-end {display:flex;align-items:center;gap:.85rem;flex-wrap:wrap;font-size:12px;color:var(--ink-muted)}
+	.meta b {color:var(--tone);font-weight:700}
+	.meta b::before {content:'';display:inline-block;width:7px;height:7px;margin-right:6px;background:currentColor;transform:translateY(-1px)}
+	.meta time {border-right:1px solid var(--border-hairline);padding-right:.85rem}
+	h3 {font-size:clamp(19px,1.55vw,24px);font-weight:900;line-height:1.4;letter-spacing:-.025em;margin:.6rem 0;overflow-wrap:anywhere}
+	.keywords {gap:.4rem .9rem}
+	.story {padding-right:2.75rem}
+	.serial {font:600 clamp(36px,3.2vw,54px)/1 var(--type-print);color:transparent;-webkit-text-stroke:1px var(--ink-muted);position:absolute;right:0;top:1.4rem}
+	article a:hover h3,article a:focus-visible h3 {color:var(--tone)}
+	article a:hover .serial {color:var(--tone);-webkit-text-stroke:0}
+	.lead {grid-row:span 3;border:1px solid var(--border-strong);background:var(--bg-surface)}
+	.lead a {grid-template-columns:1fr;grid-template-rows:minmax(210px,1fr) auto;gap:0;padding:0}
+	.lead .illustration {border:0;border-bottom:1px solid var(--border-strong)}
+	.lead .serial {top:1rem;right:1rem;color:var(--ink-primary);-webkit-text-stroke:0;background:var(--bg-surface);padding:.1em .2em .18em;font-size:32px}
+	.lead .story {padding:clamp(20px,2vw,34px)}
+	.lead h3 {font-size:clamp(25px,2.1vw,34px);line-height:1.33;text-wrap:balance}
+	.story p {line-height:1.8;color:var(--ink-secondary);font-size:15px;margin:.8rem 0 1rem}
+	.lead .keywords span:last-child {margin-left:auto}
+	.index-end {justify-content:space-between;margin-top:1.25rem;font-weight:700}
+	.index-end a {font-size:14px;color:var(--ink-primary);padding:.5rem 0}
+	.index-end a:hover {color:var(--primary)}
+	@media(min-width:961px){
+		article:nth-child(2) a {padding-top:0}
+		article:nth-child(2) .serial {top:0}
+		.lead:only-child,article:nth-child(odd):last-child:nth-child(n+5) {grid-column:1/-1}
+		.lead:only-child a {grid-template-columns:1fr 1fr;grid-template-rows:auto}
+		.lead:only-child .serial {display:none}
+		.articles:has(article:nth-child(3):last-child) .lead {grid-row:span 2}
+		.articles:has(article:nth-child(2):last-child) article:nth-child(2) a {grid-template-columns:1fr;grid-template-rows:1fr auto}
+	}
+	@media(max-width:960px){
+		.articles {display:block}
+		.lead .illustration {aspect-ratio:2.65}
+		.lead a {grid-template-rows:auto auto}
+	}
+	@media(max-width:600px){
+		article a {gap:12px;padding:1.1rem 0}
+		.story,.lead .story {padding:0}
+		.lead .story {padding:1.1rem}
+		.serial {display:none}
+		.lead .serial {display:block;font-size:22px;right:10px;top:10px}
+		.meta {gap:.45rem}
+		.meta time {padding-right:.45rem}
+		article:not(.lead) .meta span {display:none}
+		article:not(.lead) time {border:0;padding:0}
+		.illustration {min-height:90px}
+		.lead h3 {font-size:22px}
+		h3 {font-size:17px}
+	}
+	@media(hover:hover) and (prefers-reduced-motion:no-preference){
+		article a:hover :global(svg) {transform:scale(1.045)}
+	}
 	@media(max-width:1100px){
 		.stage {width:61%;height:auto;aspect-ratio:16/9;top:auto}
 		.copy {padding-left:3%}

@@ -1,6 +1,5 @@
 ---
 import RecordPlayer from "@components/construct/Record.astro";
-import BrandMark from "@components/construct/BrandMark.astro";
 import { profileConfig, siteConfig, visitorStatsConfig } from "@/config";
 import { url } from "@/utils/url-utils";
 
@@ -8,65 +7,70 @@ const currentYear = new Date().getFullYear();
 const { enable: statsEnabled, apiUrl } = visitorStatsConfig;
 ---
 
-<footer class="mt-8 md:mt-10 border-t-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]">
-	<div class="max-w-[1360px] mx-auto px-4 md:px-6 py-7">
-		<div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-			<!-- Colophon -->
-			<div class="md:col-span-5 flex items-start gap-3">
-				<BrandMark class="w-8 h-8 shrink-0 mt-0.5" />
-				<div>
-					<div class="font-display font-bold text-sm text-[var(--ink-primary)]">
-						{siteConfig.title}
-					</div>
-					<p class="font-mono text-xs text-[var(--ink-muted)] mt-1">
-						&copy; {currentYear} {profileConfig.name}
-					</p>
-					<p class="text-xs text-[var(--ink-muted)] mt-1">
-						一边是余烬的暖，一边是碎冰的凉。 · Powered by{" "}
-						<a href="https://astro.build" target="_blank" rel="noopener noreferrer" class="underline decoration-[var(--border-hairline)] hover:text-[var(--heat)]">
-							Astro
-						</a>
-					</p>
-				</div>
-			</div>
-
-			<!-- Keyboard Shortcuts -->
-			<div class="md:col-span-3 font-mono text-xs text-[var(--ink-muted)] space-y-1.5">
-				<div class="flex flex-wrap gap-x-3 gap-y-1">
-					<span><kbd class="px-1 border border-[var(--border-hairline)] text-[var(--ink-primary)]">⌘K</kbd> 搜索</span>
-					<span><kbd class="px-1 border border-[var(--border-hairline)] text-[var(--ink-primary)]">T</kbd> 主题</span>
-					<span><kbd class="px-1 border border-[var(--border-hairline)] text-[var(--ink-primary)]">G</kbd> 顶部</span>
-				</div>
+<footer class="back-cover">
+	<div class="imprint">
+		<div class="register print-label">
+			<span class="press-marks" aria-hidden="true"></span>
+			<span>COLDFLAME　/　{currentYear}</span>
+			<a href="#top" data-no-swup aria-label="返回顶部">TOP ↑</a>
+		</div>
+		<div class="signature">
+			<a class="wordmark font-display" href={url("/")} aria-label={siteConfig.title}>
+				篝火边<span>，</span>冷饮摊
+			</a>
+			<div class="listen">
 				<RecordPlayer />
-				{statsEnabled && (
-					<div
-						id="footer-telemetry"
-						data-api-url={apiUrl}
-						class="hidden pt-1 text-xs text-[var(--ink-muted)] tabular-nums"
-					>
-						访客 <span data-stat="uv" class="text-[var(--ink-primary)] font-bold mx-0.5">0</span>
-						· 浏览 <span data-stat="pv" class="text-[var(--ink-primary)] font-bold ml-0.5">0</span>
-					</div>
-				)}
-			</div>
-
-			<!-- Endpoints (single line on desktop) -->
-			<div class="md:col-span-4 flex flex-wrap md:flex-wrap md:justify-end gap-2 font-mono text-xs">
-				<a href={url("/rss.xml")} target="_blank" class="btn-construct min-h-[40px] whitespace-nowrap">
-					RSS
-				</a>
-				<a href={url("/sitemap-index.xml")} target="_blank" class="btn-construct min-h-[40px] whitespace-nowrap">
-					Sitemap
-				</a>
-				{profileConfig.links.map((item) => (
-					<a href={item.url} target="_blank" rel="noopener noreferrer" class="btn-construct min-h-[40px] whitespace-nowrap">
-						{item.name}
-					</a>
-				))}
+				<p>一边是余烬的暖，一边是碎冰的凉。</p>
 			</div>
 		</div>
+		<div class="endpoints">
+			<p>&copy; {currentYear} {profileConfig.name}　/　Powered by <a href="https://astro.build" target="_blank" rel="noopener noreferrer">Astro</a></p>
+			{statsEnabled && (
+				<div id="footer-telemetry" data-api-url={apiUrl} class="hidden font-mono">
+					访客 <span data-stat="uv">0</span> · 浏览 <span data-stat="pv">0</span>
+				</div>
+			)}
+			<nav aria-label="相关链接" class="font-mono">
+				<a href={url("/rss.xml")} target="_blank">RSS ↗</a>
+				<a href={url("/sitemap-index.xml")} target="_blank">Sitemap ↗</a>
+				{profileConfig.links.map(item => (
+					<a href={item.url} target="_blank" rel="noopener noreferrer">{item.name} ↗</a>
+				))}
+			</nav>
+		</div>
+		<div class="keys"><kbd>Ctrl / ⌘ K</kbd> 搜索　<kbd>T</kbd> 主题　<kbd>G</kbd> 顶部　<kbd>F</kbd> 专注阅读</div>
 	</div>
 </footer>
+
+<style>
+	.back-cover {margin-top:clamp(3rem,6vw,6rem);border-top:2px solid;background:var(--bg-surface)}
+	.imprint {max-width:1360px;margin:auto;padding:1.5rem}
+	.register,.signature,.endpoints,nav {display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+	.register a,.endpoints nav {margin-left:auto}
+	.signature {justify-content:space-between;padding:clamp(1.5rem,3vw,3rem) 0;border-bottom:1px solid}
+	.wordmark {font-weight:900;font-size:clamp(54px,8.5vw,116px);line-height:1.15;letter-spacing:-.075em}
+	.wordmark span {color:var(--primary)}
+	.listen {font-size:14px;text-align:right}
+	.listen :global(button) {margin-left:auto;margin-bottom:.5rem}
+	.listen :global(button span) {width:52px;height:52px}
+	.endpoints {margin-top:1rem;font-size:13px}
+	nav {font-weight:700}
+	nav a,.register a {padding:.4rem 0}
+	.endpoints a:hover,.register a:hover {color:var(--primary)}
+	.keys,#footer-telemetry {color:var(--ink-muted);font-size:12px}
+	.keys {margin-top:.6rem}
+	kbd {color:var(--ink-primary)}
+	@media(max-width:850px) {
+		.imprint {padding:1.2rem}
+		.signature {display:block}
+		.wordmark {font-size:12.7vw}
+		.listen {display:flex;justify-content:space-between;align-items:center;margin-top:1rem;font-size:12px}
+		.listen :global(button span) {width:32px;height:32px}
+		.endpoints nav {margin:0;width:100%;gap:.9rem;flex-wrap:wrap}
+		.keys {display:none}
+	}
+	@media(max-width:400px){.listen p {max-width:11em;text-wrap:balance}.register {font-size:12px;gap:.6rem}}
+</style>
 
 <script>
 	const el = document.getElementById("footer-telemetry");
