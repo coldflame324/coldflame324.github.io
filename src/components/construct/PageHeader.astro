@@ -1,47 +1,28 @@
 ---
 interface Props {
 	title: string;
-	subtitle?: string;
-	meta?: string;
-	accent?: "heat" | "cold";
+	label: string;
+	subtitle: string;
 }
-
-const { title, subtitle, meta, accent = "heat" } = Astro.props;
-const accentColor = accent === "cold" ? "var(--cold)" : "var(--heat)";
+const { title, label, subtitle } = Astro.props;
 ---
 
-<section class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] page-lead mb-6 onload-animation">
-	<div class="px-5 md:px-8 py-6 md:py-7 relative overflow-hidden">
-		<div
-			class="absolute left-0 top-0 bottom-0 w-1.5"
-			style={`background-color: ${accentColor}`}
-			aria-hidden="true"
-		></div>
-		<div class="relative flex flex-wrap items-baseline justify-between gap-2">
-			<h1 class="font-display text-[32px] md:text-[44px] leading-tight font-black tracking-tight text-[var(--ink-primary)]">
-				{title}
-			</h1>
-			{meta && (
-				<span class="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
-					{meta}
-				</span>
-			)}
-		</div>
-		{subtitle && (
-			<p class="relative mt-2.5 text-sm md:text-base text-[var(--ink-muted)] max-w-2xl leading-relaxed">
-				{subtitle}
-			</p>
-		)}
+<header class="section-heading onload-animation">
+	<div>
+		<span class="print-label">{label}</span>
+		<h1 class="font-display">{title}<b>.</b></h1>
+		<p>{subtitle}</p>
 	</div>
-</section>
+	<slot />
+</header>
 
 <style>
- @media (min-width: 768px) {
-  .page-lead > div::before {
-   content: ""; position: absolute; inset: 0 6% 0 auto; width: 90px;
-   transform: skew(-26deg);
-   background: repeating-linear-gradient(90deg, var(--ink-primary) 0 6px, transparent 6px 15px);
-   opacity: .09;
-  }
- }
+	.section-heading {
+		display:flex;align-items:center;justify-content:space-between;gap:1rem;
+		border-bottom:3px solid;padding:1rem 0 1.6rem;margin-bottom:1.6rem;
+	}
+	.print-label::before {content:"";display:inline-block;width:26px;height:12px;transform:skew(-24deg);background:repeating-linear-gradient(90deg,var(--primary) 0 6px,transparent 6px 10px);margin-right:.9rem}
+	h1 {font-size:clamp(42px,5vw,72px);font-weight:900;line-height:1.2;margin:.65rem 0;letter-spacing:-.04em}
+	b {color:var(--primary)}
+	p {font-size:15px;line-height:1.8;color:var(--ink-secondary);text-wrap:pretty}
 </style>

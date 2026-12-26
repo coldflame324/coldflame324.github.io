@@ -1,6 +1,7 @@
 ---
 import { getEntry, render } from "astro:content";
-import PageHeader from "@components/construct/PageHeader.astro";
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
+import { profileConfig } from "@/config";
 import KatexStyles from "@components/misc/KatexStyles.astro";
 import Markdown from "@components/misc/Markdown.astro";
 import ConstructLayout from "@layouts/ConstructLayout.astro";
@@ -22,15 +23,62 @@ const hasMath = remarkPluginFrontmatter.hasMath;
 >
 	{hasMath && <Fragment slot="head"><KatexStyles /></Fragment>}
 
-	<PageHeader
-		title={i18n(I18nKey.about)}
-		subtitle="关于「篝火边，冷饮摊」与站主寒火。"
-		accent="heat"
-	/>
-
-	<article class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 md:px-10 py-8 md:py-10 onload-animation">
-		<Markdown class="max-w-[68ch] mx-auto">
+	<section class="profile-print onload-animation">
+		<div class="identity">
+			<div class="press-line"><span class="print-label">01　/　PROFILE</span><i class="press-marks"></i></div>
+			<h1 class="font-display"><span class="sr-only">关于</span>{profileConfig.name}<em>。</em></h1>
+			<p class="latin" aria-hidden="true">COLD<span>FLAME</span></p>
+			<p class="bio">{profileConfig.bio}</p>
+			<div class="contact">
+				{profileConfig.links.map(link => (
+					<a href={link.url} target="_blank" rel="noopener noreferrer">{link.name} ↗</a>
+				))}
+			</div>
+		</div>
+		<div class="portrait">
+			<ImageWrapper src={profileConfig.avatar || ""} class="portrait-photo" alt={`${profileConfig.name}的头像`} widths={[400,600,800]} sizes="(max-width: 700px) 95vw, 48vw"/>
+			<span class="print-label">COLDFLAME　 /　 PERSONAL BLOG</span>
+		</div>
+	</section>
+	<article class="about-copy">
+		<div class="chapter print-label">02　/　ABOUT <span>+</span></div>
+		<Markdown class="max-w-none">
 			<Content />
 		</Markdown>
 	</article>
 </ConstructLayout>
+
+<style>
+	.profile-print,.about-copy {max-width:1120px;margin:auto}
+	.profile-print {background:var(--bg-surface);border:1px solid;display:grid;grid-template-columns:51% 49%;isolation:isolate;overflow:hidden}
+	.identity {padding:clamp(28px,4vw,62px);padding-right:0;position:relative;z-index:1}
+	.press-line,.contact,.chapter {display:flex;align-items:center;gap:1.5rem}
+	h1 {font-size:clamp(90px,11vw,161px);letter-spacing:-.085em;font-weight:900;line-height:1.15;margin:2.5rem 0 .2em -.045em}
+	em {font-style:normal;color:var(--primary)}
+	.latin {font:700 clamp(48px,6.75vw,88px)/1 var(--type-print);letter-spacing:-.045em}
+	.latin span {color:transparent;-webkit-text-stroke:1.5px var(--ink-primary)}
+	.bio {margin:2rem 0 1.25rem;color:var(--ink-secondary);line-height:1.8}
+	.contact a {font-weight:700;border-bottom:2px solid;padding:.35rem 0}
+	.contact a:hover {color:var(--primary)}
+	.portrait {position:relative;background:var(--heat);clip-path:polygon(20% 0,100% 0,100% 100%,0 100%)}
+	.portrait :global(.portrait-photo) {position:absolute;inset:0 0 0 2.5%;clip-path:polygon(20% 0,100% 0,100% 100%,0 100%)}
+	.portrait::before,.portrait::after {content:"";position:absolute;inset:0;pointer-events:none;z-index:1}
+	.portrait::before {background:radial-gradient(#11193d55 .7px,transparent .9px) 0 0/4px 4px;mix-blend-mode:multiply}
+	.portrait::after {background:var(--heat);clip-path:polygon(0 96%,100% 76%,100% 79%,0 100%)}
+	.portrait span {position:absolute;right:10px;top:10px;writing-mode:vertical-rl;padding:12px 7px;background:#121420;color:white;font-size:12px}
+	.about-copy {display:grid;grid-template-columns:1fr 3fr;gap:3rem;margin-block:3rem;padding:2rem 3% 0;border-top:2px solid}
+	.chapter {justify-content:space-between;align-self:start;font-size:18px}
+	.chapter span {color:var(--primary);font-size:28px}
+	.about-copy :global(.custom-md) {font-size:17px;overflow-wrap:anywhere;max-width:42rem}
+	@media(max-width:700px) {
+		.profile-print,.about-copy {display:block}
+		.identity {padding:1.5rem}
+		h1 {margin-top:1.5rem;font-size:24vw}
+		.latin {font-size:13vw}
+		.bio {margin:1.5rem 0 .5rem}
+		.portrait {height:78vw;clip-path:none}
+		.portrait :global(.portrait-photo) {inset:0;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%)}
+		.about-copy {margin-top:1.7rem;padding-top:1rem}
+		.chapter {margin-bottom:1.4rem}
+	}
+</style>

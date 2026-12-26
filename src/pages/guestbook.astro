@@ -1,31 +1,69 @@
 ---
-import PageHeader from "@components/construct/PageHeader.astro";
 import Comments from "@components/misc/Comments.astro";
 import ConstructLayout from "@layouts/ConstructLayout.astro";
-import { giscusConfig } from "@/config";
+import { giscusConfig, profileConfig } from "@/config";
 
 const guestbookOpen = giscusConfig.enable && giscusConfig.guestbook.enable;
 ---
 
-<ConstructLayout
-	title="留言板"
-	description="寒火的留言板，想说什么都可以写在这里。"
->
-	<PageHeader
-		title="留言板"
-		subtitle="想法、建议、催更、随便聊两句都行。留言需登录 GitHub 账号，内容存进仓库 Discussions。"
-		accent="heat"
-	/>
-
-	{guestbookOpen ? (
-		<Comments
-			mapping="specific"
-			term={giscusConfig.guestbook.term}
-			heading="留言"
-		/>
-	) : (
-		<div class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-12 text-center text-sm text-[var(--ink-muted)]">
-			留言板暂未开启
-		</div>
-	)}
+<ConstructLayout title="留言板" description="寒火的留言板，想说什么都可以写在这里。">
+	<div class="mail">
+		<header class="postcard onload-animation">
+			<div class="letter">
+				<span class="print-label">COLDFLAME　/　POSTCARD</span>
+				<h1 class="font-display">留言板<span>.</span></h1>
+				<p>最近在读什么？有什么想法、建议，或是想催更，都可以写给我。</p>
+			</div>
+			<div class="address">
+				<svg viewBox="0 0 260 135" aria-hidden="true">
+					<g transform="rotate(8 199 65)">
+						<rect x="141" y="12" width="110" height="110" fill="var(--bg-page)" stroke="var(--ink-muted)" stroke-width="3" stroke-dasharray="4 4"/>
+						<path d="M149 20H243V114H149Z" fill="#f1eee4"/>
+						<circle cx="195" cy="60" r="33" fill="#e83a20"/>
+						<path d="M149 111L216 40L243 91V114H149Z" fill="#15171d"/>
+						<path d="M149 95L243 53V64L149 109Z" fill="#1e47dd"/>
+					</g>
+					<g opacity=".82" stroke="currentColor" fill="none" transform="rotate(-12 105 64)">
+						<circle cx="122" cy="66" r="45" stroke-width="2"/>
+						<circle cx="122" cy="66" r="39"/>
+						{[46,58,70,82].map(y=><path d={`M4 ${y}q20 -10 40 0t34 0`}/>)}
+						<path d="M81 52H163M81 78H163"/>
+						<text x="122" y="71" text-anchor="middle" stroke="none" fill="currentColor" class="print-label">AIR MAIL</text>
+					</g>
+				</svg>
+				<p>致　{profileConfig.name}</p>
+				<p>篝火边，冷饮摊</p>
+			</div>
+		</header>
+		{guestbookOpen ? (
+			<>
+				<p class="note">使用 GitHub 登录后即可留言。留言将公开显示在 <a href={`https://github.com/${giscusConfig.repo}/discussions`} target="_blank" rel="noopener noreferrer">GitHub Discussions ↗</a> 中。</p>
+				<Comments mapping="specific" term={giscusConfig.guestbook.term} heading="留言"/>
+			</>
+		) : <p class="note">留言板暂未开启</p>}
+	</div>
 </ConstructLayout>
+
+<style>
+	.mail {max-width:1040px;margin:auto}
+	.postcard {background:var(--bg-surface);border:1px solid;display:grid;grid-template-columns:56% 44%;position:relative;padding:3rem 0}
+	.postcard::before {content:"";position:absolute;inset:0 0 auto;height:9px;background:repeating-linear-gradient(-50deg,var(--heat) 0 19px,transparent 19px 33px,var(--cold) 33px 52px,transparent 52px 66px)}
+	.letter,.address {padding:0 clamp(26px,4vw,58px)}
+	.letter {display:flex;flex-direction:column;justify-content:center}
+	h1 {font-size:clamp(48px,6.5vw,88px);letter-spacing:-.055em;font-weight:900;line-height:1.2;margin:1.3rem 0}
+	h1 span {color:var(--primary)}
+	.letter p {line-height:1.9;max-width:23em}
+	.address {border-left:1px solid var(--border-hairline)}
+	.address svg {width:230px;max-width:100%;margin-left:auto}
+	.address p {padding:.7rem 0;border-bottom:1px solid var(--border-hairline);letter-spacing:.12em;font-weight:700}
+	.note a {text-decoration:underline;text-underline-offset:.22em}
+	.note {font-size:14px;color:var(--ink-secondary);margin:1.4rem 0;line-height:1.7}
+	@media(max-width:680px){
+		.postcard {display:block;padding:2rem 0 1.4rem}
+		.letter,.address {padding:0 1.2rem}
+		.address {border:0;margin-top:1rem;font-size:13px}
+		.address svg {width:40%;float:right}
+		.address p {max-width:55%}
+		.address::after {content:"";display:block;clear:both}
+	}
+</style>

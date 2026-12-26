@@ -5,91 +5,73 @@ import { url } from "@utils/url-utils";
 import { friends } from "@/data/friends";
 ---
 
-<ConstructLayout title="友链" description="寒火的朋友们与常去的网络节点">
-	<PageHeader
-		title="友链"
-		meta={`${friends.length} 个站点`}
-		subtitle="这里躺着一些我常去看的站点。想交换友链的话，欢迎在留言板或 B 站私信。"
-		accent="cold"
-	/>
-
-	{friends.length > 0 ? (
-		<div class="grid grid-cols-1 md:grid-cols-2 border-l-[1.5px] border-t-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] onload-animation">
-			{friends.map((friend, idx) => {
-				const initial = friend.name.slice(0, 1).toUpperCase();
-				const badgeBg = idx % 2 === 0 ? "var(--cold)" : "var(--heat)";
-				return (
-					<a
-						href={friend.url}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="group relative flex items-start gap-4 p-5 md:p-6 min-h-[48px] border-r-[1.5px] border-b-[1.5px] border-[var(--border-strong)] hover:bg-[var(--bg-page)] transition-colors"
-					>
-						<div
-							class="relative w-14 h-14 shrink-0 border-[1.5px] border-[var(--border-strong)] flex items-center justify-center overflow-hidden font-mono text-xl font-black text-[#F7F5F0]"
-							style={`background-color: ${badgeBg};`}
-						>
-							<span aria-hidden="true">{initial}</span>
-							{friend.avatar && (
-								<img
-									src={friend.avatar}
-									alt={friend.name}
-									loading="lazy"
-									referrerpolicy="no-referrer"
-									onerror="this.style.display='none'"
-									class="absolute inset-0 w-full h-full object-cover"
-								/>
-							)}
-						</div>
-
-						<div class="min-w-0 flex-1">
-							<div class="flex items-center justify-between gap-2">
-								<span class="font-display font-black text-base text-[var(--ink-primary)] group-hover:text-[var(--heat)] transition-colors truncate">
-									{friend.name}
-								</span>
-								<span class="font-mono text-xs text-[var(--ink-muted)] group-hover:text-[var(--heat)] shrink-0">
-									↗
-								</span>
-							</div>
-
-							{friend.description && (
-								<p class="mt-1.5 text-sm text-[var(--ink-secondary)] leading-relaxed line-clamp-2">
-									{friend.description}
-								</p>
-							)}
-
-							{friend.tags && friend.tags.length > 0 && (
-								<div class="flex flex-wrap gap-1.5 mt-3 text-xs">
-									{friend.tags.map((tag) => (
-										<span class="px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--ink-muted)]">
-											#{tag}
-										</span>
-									))}
-								</div>
-							)}
-						</div>
-					</a>
-				);
-			})}
-			{friends.length % 2 === 1 && (
-				<div class="hidden md:flex flex-col justify-between p-5 md:p-6 border-r-[1.5px] border-b-[1.5px] border-[var(--border-strong)] bg-[var(--bg-page)]/40">
-					<p class="text-sm text-[var(--ink-secondary)] leading-relaxed">
-						欢迎交换友链，在留言板留下站点信息即可。
-					</p>
-					<div class="mt-4">
-						<a
-							href={url("/guestbook/")}
-							class="inline-flex items-center px-3 min-h-[40px] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--ink-primary)] hover:text-[var(--bg-page)] transition-colors"
-						>
-							前往留言板 ↗
-						</a>
+<ConstructLayout title="友链" description="寒火的朋友们与常去的站点">
+	<div class="directory">
+		<PageHeader title="友链" label="COLDFLAME　/　FRIENDS" subtitle="我常去的站点。想交换友链，欢迎在留言板或 B 站私信我。">
+			<span class="total print-label">× {String(friends.length).padStart(2,"0")}</span>
+		</PageHeader>
+		<div class="cards">
+			{friends.map((friend, i) => (
+				<a class="card" href={friend.url} target="_blank" rel="noopener noreferrer"
+					style={`--tone:var(--${i % 2 ? "heat" : "cold"})`}>
+					<div class="emblem" aria-hidden="true">
+						<svg width="80" height="80" viewBox="0 0 80 80" fill="currentColor">
+							{i%5 === 0 && <><circle cx="40" cy="40" r="30" fill="none" stroke="currentColor" stroke-width="12"/><path d="M0 68L80 6V22L0 76Z"/></>}
+							{i%5 === 1 && <path d="M4 76L24 4H40L20 76ZM28 76L48 4H64L44 76ZM52 76L72 4H80V33L68 76Z"/>}
+							{i%5 === 2 && <path d="M40 40Q-30 40 40 0Q40 40 80 40Q80 80 40 40Q40 110 0 40Z"/>}
+							{i%5 === 3 && <path d="M0 80V60H20V40H40V20H60V0H80V80ZM0 0H38L0 38Z"/>}
+							{i%5 === 4 && <><circle cx="24" cy="24" r="22"/><circle cx="56" cy="56" r="22"/><path d="M4 80V47L36 80ZM44 0H76V33Z"/></>}
+						</svg>
+						<span class="print-label">CF　/　{String(i+1).padStart(2,"0")}</span>
 					</div>
-				</div>
-			)}
+					<div class="info">
+						<div class="name">
+							{friend.avatar && <img src={friend.avatar} loading="lazy" referrerpolicy="no-referrer" alt="" width="36" height="36" onerror="this.remove()"/>}
+							<h2 class="font-display">{friend.name}</h2>
+							<span aria-hidden="true">↗</span>
+						</div>
+						<p>{friend.description}</p>
+						<div class="address font-mono">{new URL(friend.url).hostname}</div>
+						<small>{friend.tags?.map(tag => "#" + tag).join("　")}</small>
+					</div>
+				</a>
+			))}
+			<a href={url("/guestbook/")} class="invite">
+				<span class="print-label">＋　EXCHANGE</span>
+				<h2 class="font-display">交换友链 ↗</h2>
+				<p>在留言板留下站名、网址和一句简介。</p>
+			</a>
 		</div>
-	) : (
-		<div class="border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-12 text-center text-sm text-[var(--ink-muted)]">
-			暂无收录友链
-		</div>
-	)}
+	</div>
 </ConstructLayout>
+
+<style>
+	.directory {max-width:1160px;margin:auto}
+	.total {font-size:clamp(36px,6vw,84px);white-space:nowrap;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1px var(--ink-primary)}
+	.cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4rem}
+	.card,.invite {background:var(--bg-surface);border:1px solid;transition:box-shadow .16s}
+	.card {display:grid;grid-template-columns:25% minmax(0,1fr)}
+	.card:hover,.invite:hover {box-shadow:5px 5px var(--tone,var(--primary))}
+	.emblem {background:var(--tone);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
+	.emblem svg {max-width:65%}
+	.emblem .print-label {font-size:12px}
+	:global(.dark) .emblem {color:var(--bg-page)}
+	.info {padding:1.5rem;overflow-wrap:anywhere;display:flex;flex-direction:column}
+	.name {display:flex;gap:.75rem;align-items:center}
+	.name span {margin-left:auto;font-size:22px;color:var(--tone)}
+	h2 {font-size:clamp(21px,2vw,28px);font-weight:900;line-height:1.3}
+	p {color:var(--ink-secondary);font-size:15px;line-height:1.65;margin:.85rem 0 1rem}
+	.address {font-size:12px;margin-top:auto;border-top:1px solid var(--border-hairline);padding-top:1rem}
+	small {font-size:12px;color:var(--ink-muted);margin-top:.35rem}
+	.invite {padding:2rem;display:flex;flex-direction:column;justify-content:center;background:repeating-linear-gradient(-55deg,transparent 0 5px,var(--border-hairline) 5px 6px) right / 20% 100% no-repeat}
+	.invite span {color:var(--primary);margin-bottom:1rem}
+	.invite p {max-width:80%;margin-bottom:0}
+	@media(max-width:850px){.cards {grid-template-columns:1fr}}
+	@media(max-width:500px){
+		.info {padding:1rem}
+		.name {gap:.5rem}
+		.name img {width:28px;height:28px}
+		.emblem .print-label {font-size:10px;letter-spacing:0}
+		.total {display:none}
+	}
+</style>
