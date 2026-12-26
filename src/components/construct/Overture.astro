@@ -1,0 +1,199 @@
+---
+import BrandMark from "./BrandMark.astro";
+---
+
+<dialog id="overture" aria-label="篝火边，冷饮摊 · 日蚀" data-pagefind-ignore>
+	<canvas aria-hidden="true"></canvas>
+	<div class="paper-grain"></div>
+	<form method="dialog">
+		<div class="mast">
+			<div class="imprint print-label"><BrandMark /> COLDFLAME</div>
+			<button class="skip">跳过 <kbd>ESC</kbd></button>
+		</div>
+		<div class="titles font-display" aria-hidden="true">
+			{["篝火边","冷饮摊"].map((word,i) => (
+				<div>
+					{[...word].map((glyph,j) => (
+						<span style={`--delay:${(i ? j : 2-j)*75+210}ms`}>{glyph}</span>
+					))}
+				</div>
+			))}
+		</div>
+		<button class="enter" autofocus>
+			进入博客
+			<svg viewBox="0 0 32 16" width="32" height="16" aria-hidden="true">
+				<path d="M0 8H30L23 1M30 8L23 15" fill="none" stroke="currentColor" stroke-width="2"/>
+			</svg>
+		</button>
+		<div class="controls">
+			<span class="hint">
+				<svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true">
+					<path d="M7 1L1 7L7 13M1 7H25L19 1M25 7L19 13" fill="none" stroke="#ff5136" stroke-width="1.8"/>
+				</svg>
+				左右移动，改变日蚀
+			</span>
+			<button type="button" class="pause" aria-label="暂停开场" hidden>
+				<span class="remaining font-mono" aria-hidden="true"></span>
+				<i aria-hidden="true"></i>
+			</button>
+		</div>
+	</form>
+	<div class="meter" aria-hidden="true"></div>
+</dialog>
+
+<!-- Show before the first paint. Both exits work even if the render module fails. -->
+<script is:inline>
+	(() => {
+		const stage = document.getElementById("overture");
+		const replay = new URLSearchParams(location.search).get("intro") === "1";
+		if (!stage.showModal || location.hash || window !== window.top) return;
+		if (!replay) {
+			if (matchMedia("(prefers-reduced-motion: reduce)").matches ||
+				performance.getEntriesByType("navigation")[0]?.type === "back_forward") return;
+			try {
+				if (sessionStorage.getItem("cf-overture")) return;
+			} catch { return; }
+		}
+		if (replay) {
+			stage.dataset.replay = "";
+			const current = new URL(location.href);
+			current.searchParams.delete("intro");
+			history.replaceState(history.state, "", current);
+		}
+		stage.showModal();
+		try { sessionStorage.setItem("cf-overture", "1"); } catch {}
+		setTimeout(() => {
+			if (stage.open && !stage.hasAttribute("data-ready")) stage.close();
+		}, 8000);
+	})();
+</script>
+
+<script>
+	import { playOverture } from "@/utils/overture";
+	const stage = document.querySelector<HTMLDialogElement>("#overture:modal");
+	if (stage) playOverture(stage);
+</script>
+
+<style>
+	:global(html:has(#overture:modal)) {overflow:hidden}
+	dialog {
+		--margin: clamp(18px, 3.2vw, 65px);
+		--sand: #f8f4e7;
+		position:fixed;
+		inset:0;
+		margin:0;
+		border:0;
+		padding:0;
+		width:100%;
+		height:100%;
+		max-width:none;
+		max-height:none;
+		overflow:hidden;
+		background:#090a10;
+		color:var(--sand);
+		user-select:none;
+		touch-action:pinch-zoom;
+	}
+	dialog:not(:modal) {display:none}
+	dialog::backdrop {background:transparent}
+	canvas,form {position:absolute;inset:0;width:100%;height:100%}
+	form {cursor:ew-resize}
+	.paper-grain {opacity:.085}
+	.mast,.controls {
+		position:absolute;
+		inset-inline:var(--margin);
+		display:flex;
+		align-items:center;
+		justify-content:space-between;
+	}
+	.mast {top:max(2.4vh,env(safe-area-inset-top))}
+	.controls {bottom:max(2.4vh,env(safe-area-inset-bottom))}
+	.imprint,.skip,.hint,.pause,.enter {display:flex;align-items:center;gap:12px}
+	.imprint {letter-spacing:.17em;font-size:15px}
+	button {min-height:44px;font-size:14px;font-weight:700;cursor:pointer}
+	button:focus-visible {outline-color:#ff5136}
+	.skip kbd {padding:1px 6px;border:1px solid #f8f4e777;font-size:12px}
+	.skip:hover,.pause:hover {color:#ff6040}
+	.titles {
+		position:absolute;
+		top:42%;
+		transform:translateY(-52%);
+		inset-inline:5.5%;
+		display:flex;
+		justify-content:space-between;
+		font-size:min(9.3vw,18vh);
+		font-weight:900;
+		line-height:1.22;
+		letter-spacing:-.057em;
+		white-space:nowrap;
+		pointer-events:none;
+	}
+	.titles div {overflow:hidden;padding:0 .05em}
+	.titles span {display:inline-block}
+	.enter {
+		position:absolute;
+		top:80%;
+		left:50%;
+		transform:translate(-50%,-50%);
+		gap:28px;
+		padding:15px 24px;
+		background:var(--sand);
+		color:#0b0c10;
+		letter-spacing:.12em;
+		font-size:16px;
+		font-weight:900;
+		white-space:nowrap;
+	}
+	.enter:is(:hover,:focus-visible) {background:#ff4c2c;color:#090a10}
+	.enter:hover svg {transform:translateX(5px)}
+	.hint {font-size:12px;letter-spacing:.12em}
+	.pause[hidden],.remaining:empty {display:none}
+	.pause i {display:block;width:12px;height:14px;border-inline:4px solid}
+	[data-paused] .pause i {border:7px solid transparent;border-right:0;border-left:12px solid}
+	.meter {position:absolute;bottom:0;height:4px;width:100%;background:#ff4829;transform:scaleX(0);transform-origin:left}
+	@media(max-aspect-ratio: 1/1) {
+		.titles {top:21%;font-size:13vw;inset-inline:9%}
+		.titles div+div::before {content:"";position:absolute;left:50%;top:50%;width:1.2vw;height:9vw;background:#ff4829;transform:translate(-50%,-50%) skew(-14deg)}
+	}
+	@media(prefers-reduced-motion:reduce) {
+		form {cursor:auto}
+		.controls {display:none}
+	}
+	@media(max-height:500px) {
+		.controls {bottom:1vh}
+		.enter {top:81%;padding:8px 18px}
+		.hint {display:none}
+		.pause {margin-left:auto}
+		.mast {top:1vh}
+	}
+	@media(prefers-reduced-motion:no-preference) {
+		[open] .titles span {animation:rise .72s cubic-bezier(.16,.83,.21,1) var(--delay) both}
+		.enter svg {transition:transform .25s}
+		[data-paused] .titles span {animation-play-state:paused}
+		[data-leaving] {animation:uncover .52s cubic-bezier(.6,0,.28,1) both}
+		[data-leaving]::after {
+			content:"";
+			position:absolute;
+			inset:0;
+			width:5vw;
+			transform-origin:top left;
+			--skew:skewX(atan2(22vw,100dvh));
+			background:linear-gradient(90deg,#ff4629 72%,#14151a 72% 80%,#164af4 80%);
+			animation:press .52s cubic-bezier(.6,0,.28,1) both;
+		}
+		[data-leaving] form {transition:opacity .18s;opacity:0}
+	}
+	@keyframes rise {
+		from {transform:translateY(110%);text-shadow:8px 6px #1742ed,-6px -4px #ff4729}
+		65% {text-shadow:2px 2px #1742ed,-2px -2px #ff4729}
+		to {transform:translateY(0);text-shadow:0 0 transparent}
+	}
+	@keyframes uncover {
+		from {clip-path:polygon(-22% 0,100% 0,100% 100%,0 100%)}
+		to {clip-path:polygon(100% 0,122% 0,122% 100%,122% 100%)}
+	}
+	@keyframes press {
+		from {transform:translateX(-22vw) var(--skew) scaleX(0)}
+		to {transform:translateX(100vw) var(--skew) scaleX(1)}
+	}
+</style>

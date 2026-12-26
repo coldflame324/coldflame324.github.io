@@ -1,6 +1,7 @@
 ---
 import ConstructivistArt from "@components/construct/ConstructivistArt.astro";
 import Horizon from "@components/construct/Horizon.astro";
+import Overture from "@components/construct/Overture.astro";
 import PrintTitle from "@components/construct/PrintTitle.astro";
 import Pagination from "@components/control/Pagination.astro";
 import ImageWrapper from "@components/misc/ImageWrapper.astro";
@@ -39,9 +40,18 @@ const renderedEntries = await Promise.all(
 
 <ConstructLayout>
 	{page.currentPage === 1 && (
+		<Overture />
+	)}
+	{page.currentPage === 1 && (
 		<section class="cover onload-animation">
 			<div class="copy">
-				<div class="folio print-label"><i></i> COLDFLAME <span>/</span> 个人博客</div>
+				<div class="folio print-label">
+					<i></i> COLDFLAME <span>/</span> 个人博客
+					<a class="replay" href={url("/?intro=1")} data-no-swup aria-label="重播开场动画">
+						<svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M2 0L14 7 2 14Z"/></svg>
+						开场
+					</a>
+				</div>
 				<h1 class="font-display">篝火边<span>，</span><br/>冷饮摊</h1>
 				<p>一边是余烬的暖，一边是碎冰的凉。</p>
 				<div class="byline">
@@ -108,9 +118,18 @@ const renderedEntries = await Promise.all(
 	.stage {position:absolute;inset:0 0 0 auto;width:65%;z-index:-1}
 	.copy {padding:2rem 0 2rem 4.4%}
 	.folio,.byline,.byline a,.index-head,.index-head nav,.index-head h2 {display:flex;align-items:center}
-	.folio {gap:12px;font-size:12px;letter-spacing:.13em;font-weight:700}
+	.folio {gap:12px;font-size:12px;letter-spacing:.13em;font-weight:700;white-space:nowrap}
 	.folio i {width:26px;height:12px;transform:skew(-24deg);background:repeating-linear-gradient(90deg,var(--primary) 0 6px,transparent 6px 10px)}
 	.folio span,h1 span {color:var(--primary)}
+	.replay {display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid var(--border-hairline);letter-spacing:.05em;font-size:12px}
+	.replay svg {color:var(--primary)}
+	.replay:is(:hover,:focus-visible) {background:var(--ink-primary);color:var(--bg-page)}
+	@media(scripting:none) {.replay {display:none}}
+	@media(max-width:380px) {
+		.folio {gap:7px;letter-spacing:.06em}
+		.folio i {display:none}
+		.replay {margin-left:auto}
+	}
 	h1 {font-size:clamp(74px,7vw,100px);font-weight:900;letter-spacing:-.055em;line-height:1.03;margin:21px 0 19px -.035em}
 	.copy p {letter-spacing:.06em;color:var(--ink-secondary)}
 	.byline {gap:19px;margin-top:28px}
