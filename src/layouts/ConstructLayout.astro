@@ -163,23 +163,43 @@ const palettePosts: PalettePost[] = rawPosts.map((p) => ({
 		};
 	}
 
+	// A native view transition already waits for its own animation to finish.
+	type PageVisit = {
+		from: { url: string };
+		to: { url: string };
+		animation: { animate: boolean; native: boolean; selector: string | false };
+		history: { popstate: boolean };
+	};
 	const w = window as unknown as {
 		__constructSwupBound?: boolean;
-		swup?: { hooks: { on: (ev: string, cb: () => void) => void } };
+		swup?: { hooks: { on: (ev: string, cb: (visit: PageVisit) => void) => void } };
 	};
+	function matchCover(otherUrl: string) {
+		const path = new URL(otherUrl, location.origin).pathname;
+		for (const art of document.querySelectorAll(".story-art")) {
+			const link = art.closest("a");
+			art.toggleAttribute("data-paired", link ? link.pathname === path : path === "/");
+		}
+	}
+	function bindPages() {
+		w.swup?.hooks.on("page:view", visit => {
+			matchCover(visit.from.url);
+			initPostTocRail();
+		});
+		w.swup?.hooks.on("visit:start", visit => {
+			if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+				visit.animation.animate = false;
+			} else if (visit.animation.native) {
+				matchCover(visit.to.url);
+				visit.animation.selector = false;
+				if (visit.history.popstate) visit.animation.animate = true;
+			}
+		});
+	}
 	if (!w.__constructSwupBound) {
 		w.__constructSwupBound = true;
 		initPostTocRail();
-		if (w.swup?.hooks) {
-			w.swup.hooks.on("page:view", initPostTocRail);
-		} else {
-			document.addEventListener(
-				"swup:enable",
-				() => {
-					w.swup?.hooks.on("page:view", initPostTocRail);
-				},
-				{ once: true },
-			);
-		}
+		if (w.swup?.hooks) bindPages();
+		else document.addEventListener("swup:enable", bindPages, { once: true });
 	}
 </script>

@@ -1,36 +1,59 @@
-/* Page transition animations with Swup */
-html.is-changing .transition-swup-fade {
-	transition:
-		opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
-		transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-html.is-animating .transition-swup-fade {
-	opacity: 0;
-	transform: translateY(8px);
-}
-
-@keyframes construct-reveal {
-	0% {
-		transform: translateY(10px);
+/* Keep the header stationary and let Swup manage navigation and history. */
+@media (prefers-reduced-motion: no-preference) {
+	html.is-changing:not(.swup-native) .transition-swup-fade {
+		transition: opacity 130ms ease, transform 130ms ease;
+	}
+	html.is-animating:not(.swup-native) .transition-swup-fade {
 		opacity: 0;
+		transform: translateY(6px);
 	}
-	100% {
-		transform: translateY(0);
-		opacity: 1;
+	html:not(.swup-enabled) .onload-animation {
+		animation: construct-reveal 220ms ease-out;
+	}
+	.swup-native #navbar {view-transition-name: masthead}
+	html.is-changing {scroll-behavior: auto}
+	.swup-native [data-paired] {view-transition-name: cover}
+	::view-transition-old(cover) {display: none}
+	::view-transition-image-pair(cover) {overflow: hidden}
+	::view-transition-new(cover) {
+		animation:none;
+		width:100%;
+		height:100%;
+		object-fit:cover;
+		mix-blend-mode:normal;
+	}
+	::view-transition-group(*) {
+		animation-duration: 300ms;
+		animation-timing-function: cubic-bezier(.32, .72, .25, 1);
+	}
+	::view-transition-old(root) {animation: none}
+	::view-transition-new(root) {
+		animation: page-reveal 290ms ease-in-out both;
+		mix-blend-mode: normal;
+	}
+	::view-transition-group(masthead) {z-index: 3}
+	::view-transition-group(cover) {z-index: 2}
+	.swup-native .ink-pass {position:fixed;inset:0;pointer-events:none;view-transition-name:ink-pass}
+	::view-transition-group(ink-pass) {
+		z-index: 1;
+		background:linear-gradient(100deg,var(--heat),var(--cold));
+		animation: press-pass 290ms ease-in-out both;
 	}
 }
-
-.onload-animation {
-	opacity: 0;
-	animation: 220ms cubic-bezier(0.22, 1, 0.36, 1) construct-reveal forwards;
+@keyframes construct-reveal {
+	from {transform: translateY(6px);opacity: .3}
+	to {transform: translateY(0);opacity: 1}
 }
-
+@keyframes page-reveal {
+	from {clip-path:polygon(-20% 0,0 0,-20% 100%,-20% 100%)}
+	to {clip-path:polygon(-20% 0,120% 0,100% 100%,-20% 100%)}
+}
+@keyframes press-pass {
+	from {clip-path:polygon(-4% 0,0 0,-20% 100%,-24% 100%)}
+	to {clip-path:polygon(120% 0,124% 0,104% 100%,100% 100%)}
+}
 @media (prefers-reduced-motion: reduce) {
-	.onload-animation {
-		animation: none;
-		opacity: 1;
-	}
-	html.is-changing .transition-swup-fade {
-		transition: none;
+	::view-transition-group(*), ::view-transition-new(*), ::view-transition-old(*) {
+		animation: none !important;
 	}
 }
