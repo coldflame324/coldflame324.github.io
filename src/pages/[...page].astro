@@ -152,6 +152,7 @@ const renderedEntries = await Promise.all(
 	.index-end a {font-size:14px;color:var(--ink-primary);padding:.5rem 0}
 	.index-end a:hover {color:var(--primary)}
 	@media(min-width:961px){
+		.lead .illustration::before {content:'';display:block;aspect-ratio:8/3}
 		article:nth-child(2) a {padding-top:0}
 		article:nth-child(2) .serial {top:0}
 		.lead:only-child,article:nth-child(odd):last-child:nth-child(n+5) {grid-column:1/-1}

@@ -17,6 +17,11 @@
 	--cold: #1342d8;
 	--cold-soft: rgba(19, 66, 216, 0.08);
 	--primary: var(--heat);
+	/* Keep the ink darker than the paper even in the night edition. */
+	--plate-paper: #f6f1df;
+	--plate-ink: #101117;
+	--plate-blue: #1144d6;
+	--plate-red: #f0391d;
 
 	--radius-large: 0px;
 	--content-delay: 80ms;
@@ -57,6 +62,10 @@
 	--cold: #71b4ff;
 	--cold-soft: rgba(75, 130, 255, 0.15);
 	--primary: var(--cold);
+	--plate-paper: #b6daec;
+	--plate-ink: #060d20;
+	--plate-blue: #2258cd;
+	--plate-red: #ff6546;
 
 	--codeblock-bg: #0e1013;
 	--codeblock-topbar-bg: #171a1f;

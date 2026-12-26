@@ -214,7 +214,7 @@
 @media (max-width: 767px) {
 	.edition {margin-inline: -.5rem}
 	.edition .masthead {grid-template-columns: 1fr}
-	.edition .art {height: clamp(5rem, 23vw, 8rem); clip-path: none}
+	.edition .art {aspect-ratio: 8 / 3; clip-path: none}
 	.edition .headline {padding: 1.25rem 1rem}
 	.edition .headline p {font-size: max(15px, .9375rem)}
 	.edition .metadata, .edition .tags {gap: .45rem .8rem; font-size: max(12px, .75rem)}

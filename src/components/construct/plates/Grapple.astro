@@ -1,0 +1,41 @@
+---
+interface Props { uid: string }
+const { uid } = Astro.props;
+const speed = `url(#${uid}-speed)`;
+const tone = `url(#${uid}-tone)`;
+---
+<defs>
+	<pattern id={`${uid}-speed`} width="8" height="16" patternUnits="userSpaceOnUse">
+		<path d="M0 0V16M4 4V8" stroke="var(--plate-paper)" stroke-width="2"/>
+	</pattern>
+</defs>
+<rect width="960" height="360" fill="var(--plate-blue)"/>
+<path fill="var(--plate-paper)" d="M0 266L960 12V68L508 178 960 117V166L0 335Z"/>
+<path fill={tone} d="M0 170L613 24 0 274ZM580 268L960 194V360H490Z"/>
+<!-- Vertiginous city, drawn from below. -->
+<g transform="rotate(-16 480 180)">
+	{[0,1].map(side=>(
+		<g transform={side ? "translate(960 360) rotate(180)" : undefined}>
+			<path d="M0-180H84L318 20H0ZM0 530V47L257 125 297 179 221 155 378 283 453 287 552 530Z"/>
+			<path fill="var(--plate-blue)" d="M0 76L257 138 267 151 0 103ZM0 301L282 249 378 283 0 393Z"/>
+			<path fill={speed} d="M0 144L209 170 287 233 0 254ZM82-83L225 1H0V-83ZM0 424L400 308 443 317 0 501Z"/>
+			<path fill="var(--plate-paper)" d="M0 290L245 245 173 264 0 301ZM141 360L367 293 383 293Z"/>
+			<path fill="none" stroke="var(--plate-paper)" stroke-width="2" d="M0 118L216 158 309 239M351 269L367 260 426 264M207 102L254 117 262 131"/>
+			<path stroke="var(--plate-ink)" stroke-width="5" d="M270 141L331 156M354 268L437 277M378 269L397 308"/>
+		</g>
+	))}
+	<path stroke="var(--plate-paper)" d="M-60 55H370M118 75H451M269 88H374M345 95H516M573 239H950M439 244H882M662 276H1031" stroke-width="3"/>
+	<path fill="var(--plate-paper)" d="M0 20L484 43 0 42ZM480 318L960 300V328Z"/>
+</g>
+<!-- Cable, anchor teeth and the long ribbon trailing the jumper. -->
+<path fill="none" stroke="var(--plate-paper)" stroke-width="12" d="M338 383Q392 335 491 172L602 57"/>
+<path fill="none" stroke="var(--plate-ink)" stroke-width="6" d="M338 383Q392 335 491 172L602 57"/>
+<path fill="var(--plate-red)" d="M598 38L629 25 611 75 609 56 590 75 581 66 603 48 580 55Z"/>
+<path fill="var(--plate-red)" d="M480 155C382 143 374 58 254 101Q151 139 0 64Q178 114 262 67C365 17 424 130 484 140ZM433 142C344 65 277 135 167 145 302 145 358 91 433 142Z"/>
+<g transform="translate(479 174) rotate(20)">
+	<path d="M-16-26L-16-37-9-46 7-47 18-38 16-23 9-15 6-8 23-14 33-41 31-47 42-67 54-60 48-37 43-34 38-4 12 11 8 18 39 10 49 16 55 48 67 53 65 58 45 58 36 29 10 46-3 46-24 68-63 84-67 97-73 93-77 74-38 50-27 27-35 11-59 22-69 18-90 34-99 33-98 24-72 4-51 2-29-15-12-16Z"/>
+	<path fill="var(--plate-blue)" d="M-20 2L2-4-27 27ZM28-3L39-26 34-6ZM-28 50L-8 38-36 60Z"/>
+	<path fill="var(--plate-red)" d="M-25-20L8-19 12-12-17-5-32-10Z"/>
+	<path fill="var(--plate-paper)" d="M2-34L19-36 16-31 6-31Z"/>
+</g>
+<path fill="var(--plate-red)" d="M0 338L402 226 192 301ZM564 144L846 62 951 55Z"/>

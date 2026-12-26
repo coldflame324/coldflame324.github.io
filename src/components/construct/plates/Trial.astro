@@ -1,0 +1,36 @@
+---
+interface Props { uid: string }
+const { uid } = Astro.props;
+const tone = `url(#${uid}-tone)`;
+const hatch = `url(#${uid}-hatch)`;
+---
+<rect width="960" height="360"/>
+<path fill="var(--plate-red)" d="M0 0H960L480 231ZM0 360V303L480 231 960 303V360Z"/>
+<path fill={tone} d="M0 0H960L480 122ZM0 310L480 231 960 310V360H0Z"/>
+<path fill="var(--plate-paper)" d="M0 0H96L480 231 0 337ZM960 0H864L480 231 960 337Z"/>
+<!-- Each doorway recedes towards the figure's eye level. -->
+{[3.3,2.34,1.68,1.22,.88,.64,.46,.33].map((s,i) => (
+	<g transform={`translate(480 231) scale(${s})`}>
+		<path fill="var(--plate-red)" d="M-130-166H130V33H-130Z"/>
+		<path d="M-130 33V-166H130V33L87 23V-123H-87V23Z"/>
+		<path fill="var(--plate-paper)" d="M-87-123L-60-89V17L-87 23ZM87-123L60-89V17L87 23Z"/>
+		<path fill={i%2 ? tone : hatch} d="M-130-166L-87-123V23L-130 33ZM87-123L130-166V33L87 23Z"/>
+		<path fill="none" stroke="var(--plate-paper)" d="M-116 29V-152H116V29"/>
+	</g>
+))}
+<path fill="var(--plate-paper)" d="M458 244V197H502V244L743 360H199Z"/>
+<path fill={tone} d="M456 245L223 360H310ZM504 245L713 360H641Z"/>
+<path d="M392 360L476 257H484L444 360Z"/>
+<g transform="translate(480 258)">
+	<ellipse cy="-48" rx="6.6" ry="8.3"/>
+	<path d="M-12-51H12V-49H-12ZM-8-51L-6-57H6L8-51ZM-5-42L-13-38-16-16-13-14-10-30-12-10H-7L-6 0H-1L0-15 2 0H9L7-3 9-11H12L9-31 13-16 16-17 13-38 5-42Z"/>
+	<path d="M-7-36H-5L-9-16Z" fill="var(--plate-paper)"/>
+</g>
+<!-- The case stamp crosses the door jamb. -->
+<g transform="translate(575 115) rotate(-18)" fill="var(--plate-red)">
+	<circle r="55" fill="var(--plate-ink)" fill-opacity=".79" stroke="var(--plate-red)" stroke-width="7" stroke-dasharray="172 3 46 2 77 5"/>
+	<circle r="45" fill="none" stroke="var(--plate-red)" stroke-width="2.5"/>
+	<path d="M-23-27H-3V-22H-9V-4L10-22H5V-27H23V-22H18L2-6 20 19H25V25H3V19H7L-6 1-9 4V19H-4V25H-23V19H-19V-22H-23ZM28 18H35V25H28Z"/>
+	<path d="M-17 32H17M-14-34H14" stroke="var(--plate-red)" stroke-width="3"/>
+	<path d="M-52 8H55M-31-14H38" stroke="var(--plate-ink)" opacity=".48" stroke-width="2"/>
+</g>

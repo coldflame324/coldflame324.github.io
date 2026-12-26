@@ -1,0 +1,70 @@
+---
+interface Props { uid: string }
+const { uid } = Astro.props;
+const windows = `url(#${uid}-lamps)`;
+const tone = `url(#${uid}-tone)`;
+const hatch = `url(#${uid}-hatch)`;
+const blocks = [
+	[0, 76, 64], [69, 129, 52], [128, 24, 37], [173, 70, 76],
+	[258, 181, 60], [324, 112, 52], [381, 148, 51], [442, 218, 27],
+];
+---
+<defs>
+	<pattern id={`${uid}-lamps`} patternUnits="userSpaceOnUse" width="27" height="17">
+		<path fill="var(--plate-paper)" d="M0 0h7v2H0zm10 0h2v2h-2zm5 0h6v2h-6zM4 8h2v2H4zm4 0h11v2H8z"/>
+	</pattern>
+	<g id={`${uid}-crane`} fill="none" stroke="var(--plate-ink)">
+		<path stroke-width="4" d="M-25 148L0 34H19L46 148M-35 34H126M2 36V0H12V36M-34 41H126"/>
+		<path stroke-width="2" d="M-30 34L8 0 114 34M47 34L12 1M0 44L29 94H-12L17 44M92 41V99H98V41"/>
+		<path stroke-width="8" d="M86 99H103M-35 29H-4"/>
+	</g>
+</defs>
+<rect width="960" height="360" fill="var(--plate-paper)"/>
+<!-- The industrial shore, behind the elevated cables. -->
+<path fill={tone} d="M0 0H84V75H138V92H266V123H282V204H307V145H370V236H398V195H450V170H457V229H550V305H0Z"/>
+<use href={`#${uid}-crane`} transform="translate(276 38) scale(.78)"/>
+<use href={`#${uid}-crane`} transform="translate(449 139) scale(.57)"/>
+<g fill="none" stroke="var(--plate-ink)" stroke-width="2">
+	<path d="M0 45Q179 217 346 91Q459 273 603 145M0 70Q176 220 344 98Q448 285 603 154M135 0Q235 157 395 135"/>
+	<path stroke-width="5" d="M347 67V123M324 90H371M336 78H358M395 95V207M381 113H409"/>
+</g>
+{blocks.map(([x,y,w]) => (
+	<g transform={`translate(${x} ${y})`}>
+		<path d={`M0 290V0h7v-9h14V0H${w}V290Z`}/>
+		<path stroke="var(--plate-ink)" stroke-width="2" d="M10 0v-18m6 18v-33"/>
+		<rect width={w*.68} height={290-y} y="7" fill={windows}/>
+		<path d={`M${w-4} 0V290`} stroke="var(--plate-blue)" stroke-width="5"/>
+	</g>
+))}
+<path d="M0 245H192V220H298V251H388V237H452V267H522V360H0Z"/>
+<path fill={windows} d="M0 252H87V288H0ZM213 227H277V263H213ZM343 256H403V287H343Z"/>
+<path fill={hatch} d="M85 174H111V275H85ZM179 110H210V197H179ZM278 229H291V273H278Z"/>
+<!-- A single neon sign. Outlined lettering survives standalone PNG export. -->
+<g transform="translate(399 146)">
+	<path d="M-5-5H44V90H-5Z"/>
+	<path d="M0 0H39V85H0Z" fill="var(--plate-red)"/>
+	<g fill="none" stroke="var(--plate-paper)" stroke-width="3.2">
+		<path d="M4 10H35M13 5V14M26 5V14M18 14L21 18M5 19H35M10 19V25H32M11 28Q11 35 5 38M19 28V38M27 28V37H35V33"/>
+		<path d="M5 49L10 53M4 58L9 62M5 77L10 67M12 52H24M18 47V56M14 57H22V68H14ZM14 62H22M18 68V79M12 73H24M23 79L27 69V50H33V78H29M27 59H33M27 68H33"/>
+	</g>
+</g>
+<!-- A breaking wave made of traces, vias and broken circuit boards. -->
+<path fill="var(--plate-blue)" d="M0 309Q345 331 500 264C608 217 604 82 493 107L458 129 479 92 406 126C473 39 584 6 709 48L691 28 765 59 744 32 960 149V360H0Z"/>
+<path fill={tone} d="M722 58Q930 218 625 360H960V163ZM0 327L471 295 312 360H0Z"/>
+<path d="M0 346C375 346 659 310 634 162Q625 112 586 82Q719 129 653 257L694 216 658 287 751 230 724 282 960 181V360H0Z"/>
+<g fill="none" stroke="var(--plate-paper)">
+	{Array.from({length:7}, (_,i) => (
+		<path stroke-width={i%3===0 ? 4 : 1.6}
+			d={`M${484+i*14} ${88-i*4} C${623+i*24} ${36+i*3} ${713+i*16} ${286+i*7} ${339+i*39} ${315+i*9}l-21 15h-72`}/>
+	))}
+	<path stroke-width="3" d="M620 76L699 112 748 193 823 216 888 183M662 63L726 96 781 182 821 192M699 69L774 112 817 169 924 169M605 347L641 318H718L800 252H898L948 202"/>
+	<path stroke-width="6" d="M465 321H502L558 291H597L684 217M826 317L865 278H916L960 234"/>
+	<path stroke-width="2" d="M15 298H264L296 280H375L419 262H470M0 317H186L196 306H272M696 338H741L820 274H838M717 350H748L796 310H821"/>
+	{[[620,76],[662,63],[888,183],[821,192],[605,347],[684,217],[470,262],[838,274],[924,169],[826,317]].map(([cx,cy])=>(
+		<circle cx={cx} cy={cy} r="6" stroke-width="3"/>
+	))}
+</g>
+<path fill="var(--plate-red)" d="M392 271H445V276H392ZM405 288H427V291H405ZM387 303H441V307H387ZM398 314H424V317H398Z"/>
+{[[430,84,9],[477,47,15],[525,18,7],[516,124,19],[492,145,8],[535,153,10],[768,32,12],[813,61,23],[864,88,10],[580,25,6]].map(([x,y,s],i)=>(
+	<rect x={x} y={y} width={s} height={s} fill={i%2 ? "var(--plate-ink)" : "var(--plate-blue)"} transform={`rotate(${i*29} ${x} ${y})`}/>
+))}
